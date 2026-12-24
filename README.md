@@ -6,6 +6,6 @@ Oliver's games, live at https://play.wyldmedia.us
 |---|---|---|
 | Flight Plan | `/flight/` | Coding. Ch 1: sequencing, loops. Ch 2: functions (My move), debugging, nested loops |
 | Dart Ops | `/dart-ops/` | Coding (line of sight, loops, If blocks) |
-| Foam Frenzy | `/foam-frenzy/` | 3D action, foam darts vs computer players |
+| Pow Pow Battle | `/foam-frenzy/` | 3D action, foam darts vs computer players |
 
 Each game is one self-contained `index.html`. Pushing to `main` publishes through GitHub Pages.
