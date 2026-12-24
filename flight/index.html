@@ -78,6 +78,19 @@ main{flex:1;min-height:0;display:grid;grid-template-columns:minmax(0,1.3fr) minm
 .c-L,.c-R{background:var(--ink)}
 .c-D{background:var(--hay);color:var(--ink)}
 .c-REP{background:var(--magenta)}
+.c-M{background:var(--good)}
+
+/* chapters */
+.ch{flex:none;height:44px;padding:0 12px;border:2px solid var(--ink);border-radius:999px;background:var(--panel);font-weight:700;font-size:14px;white-space:nowrap;align-self:center}
+.ch[aria-pressed="true"]{background:var(--magenta);border-color:var(--magenta);color:#fff}
+.ch-gap{flex:none;width:2px;background:var(--rule);margin:6px 2px}
+.goal.bug{border-color:var(--magenta);color:var(--magenta)}
+
+/* my move */
+.move-card{border-color:var(--good);background:#F1F7EF}
+.move-card .eyebrow{color:var(--good)}
+.move-card .rep-title{color:var(--magenta)}
+.slot.end{border-style:dashed}
 
 /* flight plan */
 .plan-head{display:flex;justify-content:space-between;align-items:baseline;gap:8px;flex-wrap:wrap}
@@ -221,6 +234,14 @@ main{flex:1;min-height:0;display:grid;grid-template-columns:minmax(0,1.3fr) minm
       <div class="palette" id="palette"></div>
     </section>
 
+    <section class="card move-card" id="moveCard" aria-labelledby="moveTitle" hidden>
+      <div class="plan-head">
+        <p class="eyebrow" id="moveTitle">My move · teach the plane a move</p>
+        <span class="count" id="moveCount"></span>
+      </div>
+      <div class="plan" id="movePlan"></div>
+    </section>
+
     <section class="card" aria-labelledby="planTitle">
       <div class="plan-head">
         <p class="eyebrow" id="planTitle">Flight plan · tap a block to remove it</p>
@@ -246,7 +267,10 @@ main{flex:1;min-height:0;display:grid;grid-template-columns:minmax(0,1.3fr) minm
 /*LOGIC-START*/
 var W = 6, H = 5;
 var DIRS = [[0,-1],[1,0],[0,1],[-1,0]]; // N E S W
+function B(t){ return {t:t}; }
+function REP(n, kids){ return {t:'REP', n:n, kids:kids}; }
 var LEVELS = [
+  /* ---- Chapter 1: Farm School (sequencing and Repeat) ---- */
   { name:'First flight', brief:'Captain, fly straight ahead and stop on the runway.',
     start:{x:0,y:2,d:1}, animals:[], storms:[], land:{x:3,y:2}, pal:['F'], par:3 },
   { name:'Turn to final', brief:'The runway is up and to the right. Fly, turn, then fly again.',
@@ -266,36 +290,71 @@ var LEVELS = [
   { name:'Stair steps', brief:'The sheep are on a hillside. Find the pattern that climbs like stairs.',
     start:{x:0,y:4,d:1}, animals:[{x:1,y:3,t:'sheep'},{x:2,y:2,t:'sheep'},{x:3,y:1,t:'sheep'}], storms:[], land:{x:4,y:0}, pal:['F','L','R','D','REP'], par:6 },
   { name:'The big delivery', brief:'Every animal on the farm is hungry. Use two Repeats, then land.',
-    start:{x:0,y:4,d:0}, animals:[{x:0,y:3,t:'cow'},{x:0,y:2,t:'sheep'},{x:0,y:1,t:'pig'},{x:1,y:0,t:'chicken'},{x:2,y:0,t:'horse'},{x:3,y:0,t:'cow'}], storms:[], land:{x:5,y:0}, pal:['F','L','R','D','REP'], par:10 }
-];
+    start:{x:0,y:4,d:0}, animals:[{x:0,y:3,t:'cow'},{x:0,y:2,t:'sheep'},{x:0,y:1,t:'pig'},{x:1,y:0,t:'chicken'},{x:2,y:0,t:'horse'},{x:3,y:0,t:'cow'}], storms:[], land:{x:5,y:0}, pal:['F','L','R','D','REP'], par:10 },
 
-function countBlocks(p){
-  return p.reduce(function(n,b){ return n + 1 + (b.t==='REP' ? b.kids.length : 0); }, 0);
+  /* ---- Chapter 2: Ace School (My move, bug hunts, loops inside loops) ---- */
+  { ch:2, name:'Teach a move', brief:'Ace pilots give their favorite moves a name. Tap the + in the green My move box and teach it Fly, Left, Fly, Right. Tap Done. Now use My move three times to climb the stairs.',
+    start:{x:0,y:4,d:1}, animals:[], storms:[], rings:[{x:1,y:3},{x:2,y:2}], land:{x:3,y:1}, pal:['F','L','R','M'], par:7 },
+  { ch:2, name:'Hay express', brief:'Teach My move to Fly and Drop hay. Then one My move block feeds one animal. Turn the corner and keep going.',
+    start:{x:0,y:4,d:1}, animals:[{x:1,y:4,t:'cow'},{x:2,y:4,t:'sheep'},{x:3,y:4,t:'pig'},{x:3,y:3,t:'chicken'},{x:3,y:2,t:'horse'}], storms:[], land:null, pal:['F','L','R','D','M'], par:8 },
+  { ch:2, bug:true, name:'Bug hunt', brief:'Your co-pilot wrote this plan, but it has a bug. Take off and watch where it goes wrong. Tap the wrong block to take it out, then tap the right command to put it in its place.',
+    start:{x:0,y:4,d:0}, animals:[], storms:[], land:{x:4,y:1}, pal:['F','L','R'], par:8,
+    given:{program:[B('F'),B('F'),B('F'),B('L'),B('F'),B('F'),B('F'),B('F')], move:[]} },
+  { ch:2, name:'Storm hop', brief:'Two storms sit on the course. Teach My move to hop over one storm: go up one square, across two, back down one, and end up facing the runway again. Hop twice, then land.',
+    start:{x:0,y:2,d:1}, animals:[], storms:[{x:1,y:2},{x:3,y:2}], rings:[{x:1,y:1},{x:3,y:1}], land:{x:5,y:2}, pal:['F','L','R','M'], par:11 },
+  { ch:2, name:'Loop in a loop', brief:'Fly a giant square around the farm. Each side is 4 Flys and a turn. Put a Repeat inside a Repeat: while you are inside a Repeat, tap Repeat again.',
+    start:{x:0,y:4,d:0}, animals:[], storms:[], rings:[{x:0,y:0},{x:4,y:0},{x:4,y:4}], land:{x:0,y:4}, pal:['F','L','R','REP'], nest:2, par:4 },
+  { ch:2, bug:true, name:'Bug in the loop', brief:'This plan flies into a storm. Every block is right, but one number is wrong. Find it and fix it with the minus or plus button.',
+    start:{x:0,y:2,d:1}, animals:[], storms:[{x:4,y:2}], land:{x:3,y:0}, pal:['F','L','R','REP'], par:5,
+    given:{program:[REP(4,[B('F')]),B('L'),REP(2,[B('F')])], move:[]} },
+  { ch:2, name:'Combo move', brief:'Teach My move to Fly, Drop hay, Fly. Then put My move inside a Repeat with the turns you need. A move inside a loop!',
+    start:{x:0,y:4,d:1}, animals:[{x:1,y:4,t:'cow'},{x:2,y:3,t:'sheep'},{x:3,y:2,t:'pig'},{x:4,y:1,t:'horse'}], storms:[], land:{x:4,y:0}, pal:['F','L','R','D','REP','M'], par:8 },
+  { ch:2, bug:true, name:'Bug in the move', brief:'The flight plan is fine, but My move has a bug. Take off and watch which block in My move lights up pink. Fix My move.',
+    start:{x:0,y:0,d:1}, animals:[], storms:[{x:0,y:1}], rings:[{x:1,y:1},{x:2,y:2}], land:{x:3,y:3}, pal:['F','L','R','M'], par:7,
+    given:{program:[B('M'),B('M'),B('M')], move:[B('F'),B('R'),B('F'),B('R')]} },
+  { ch:2, name:'Perimeter patrol', brief:'Animals line the fence, one every other square. Fly the whole fence, feed them all, and come home. A Repeat inside a Repeat makes it short.',
+    start:{x:0,y:4,d:0}, animals:[{x:0,y:3,t:'cow'},{x:0,y:1,t:'sheep'},{x:1,y:0,t:'pig'},{x:3,y:0,t:'chicken'},{x:4,y:1,t:'horse'},{x:4,y:3,t:'cow'},{x:3,y:4,t:'sheep'},{x:1,y:4,t:'pig'}], storms:[], land:{x:0,y:4}, pal:['F','L','R','D','REP','M'], nest:2, par:6 },
+  { ch:2, name:'Ace finale', brief:'Three rows of hungry animals. Teach My move to feed a whole row, with a Repeat inside it. Use My move on every row, turn around at the ends, and land on the runway.',
+    start:{x:0,y:4,d:1}, animals:[{x:1,y:4,t:'cow'},{x:2,y:4,t:'cow'},{x:3,y:4,t:'cow'},{x:2,y:3,t:'sheep'},{x:1,y:3,t:'sheep'},{x:0,y:3,t:'sheep'},{x:1,y:2,t:'pig'},{x:2,y:2,t:'pig'},{x:3,y:2,t:'pig'}], storms:[], land:{x:4,y:2}, pal:['F','L','R','D','REP','M'], par:13 }
+];
+LEVELS.forEach(function(lv){ lv.ch = lv.ch || 1; lv.rings = lv.rings || []; lv.nest = lv.nest || 1; });
+
+function countList(list){
+  return (list||[]).reduce(function(n,b){ return n + 1 + (b.kids ? countList(b.kids) : 0); }, 0);
 }
-function flatten(p){
-  var steps = [];
-  p.forEach(function(b,i){
-    if(b.t==='REP'){
-      for(var n=0;n<b.n;n++) b.kids.forEach(function(k,j){ steps.push({c:k.t, path:[i,j], lap:n+1}); });
-    } else steps.push({c:b.t, path:[i], lap:0});
-  });
-  return steps;
+function countBlocks(p, mv){ return countList(p) + countList(mv); }
+function flatten(p, mv){
+  var out = []; mv = mv || [];
+  function walk(list, prefix, laps, call){
+    for(var i=0;i<list.length;i++){
+      if(out.length>=400) return;
+      var b = list[i], path = prefix.concat(i);
+      if(b.t==='REP'){
+        for(var n=0;n<b.n;n++){ walk(b.kids, path, laps.concat([{path:path, n:n+1, of:b.n}]), call); if(out.length>=400) return; }
+      } else if(b.t==='M'){
+        if(!call) walk(mv, ['m'], laps, path);
+      } else out.push({c:b.t, path:path, laps:laps, call:call || null});
+    }
+  }
+  walk(p, [], [], null);
+  return out.slice(0,400);
 }
 function findAt(arr,x,y){ for(var i=0;i<arr.length;i++) if(arr[i].x===x && arr[i].y===y) return i; return -1; }
-function simulate(lv,p){
-  var steps = flatten(p).slice(0,400);
+function simulate(lv, p, mv){
+  var steps = flatten(p, mv), rings = lv.rings || [];
   var x = lv.start.x, y = lv.start.y, d = lv.start.d;
-  var fed = {}, fedCount = 0, frames = [], fail = null;
+  var fed = {}, fedCount = 0, got = {}, gotCount = 0, frames = [], fail = null;
   for(var i=0;i<steps.length;i++){
     var s = steps[i];
-    var fr = {c:s.c, path:s.path, lap:s.lap, x:x, y:y, turn:0, ev:null, fedIdx:-1};
+    var fr = {c:s.c, path:s.path, call:s.call, laps:s.laps, x:x, y:y, turn:0, ev:null, fedIdx:-1, ringIdx:-1};
     if(s.c==='L'){ d=(d+3)%4; fr.turn=-1; }
     else if(s.c==='R'){ d=(d+1)%4; fr.turn=1; }
     else if(s.c==='F'){
       var nx = x+DIRS[d][0], ny = y+DIRS[d][1];
-      if(nx<0||ny<0||nx>=W||ny>=H){ fr.ev='edge'; fail={why:'edge',path:s.path}; }
+      if(nx<0||ny<0||nx>=W||ny>=H){ fr.ev='edge'; fail={why:'edge', path:s.path, call:s.call}; }
       else { x=nx; y=ny; fr.x=x; fr.y=y;
-        if(findAt(lv.storms,x,y)>=0){ fr.ev='storm'; fail={why:'storm',path:s.path}; } }
+        if(findAt(lv.storms,x,y)>=0){ fr.ev='storm'; fail={why:'storm', path:s.path, call:s.call}; }
+        else { var r = findAt(rings,x,y); if(r>=0 && !got[r]){ got[r]=true; gotCount++; fr.ringIdx=r; } } }
     }
     else if(s.c==='D'){
       var k = findAt(lv.animals,x,y);
@@ -305,44 +364,47 @@ function simulate(lv,p){
     if(fail) break;
   }
   var result;
-  if(fail) result = {ok:false, why:fail.why, path:fail.path};
+  if(fail) result = {ok:false, why:fail.why, path:fail.path, call:fail.call};
   else {
-    var hungry = lv.animals.length - fedCount;
+    var hungry = lv.animals.length - fedCount, missed = rings.length - gotCount;
     if(hungry>0) result = {ok:false, why:'hungry', hungry:hungry};
+    else if(missed>0) result = {ok:false, why:'rings', missed:missed};
     else if(lv.land && !(x===lv.land.x && y===lv.land.y)) result = {ok:false, why:'land'};
     else result = {ok:true};
   }
   return {frames:frames, result:result};
 }
-function starsFor(lv,p){
+function starsFor(lv, p, mv){
   if(!lv.par) return 3;
-  var n = countBlocks(p);
+  var n = countBlocks(p, mv);
   return n<=lv.par ? 3 : (n<=lv.par+2 ? 2 : 1);
 }
 /*LOGIC-END*/
 
-var NAME = {F:'Fly', L:'Left', R:'Right', D:'Drop hay', REP:'Repeat'};
+var NAME = {F:'Fly', L:'Left', R:'Right', D:'Drop hay', REP:'Repeat', M:'My move'};
 var ICON = {
   F:'<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2l8 10h-5v10H9V12H4z"/></svg>',
   L:'<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M10 3L3 10l7 7v-4h4a3 3 0 013 3v5h4v-5a7 7 0 00-7-7h-4z"/></svg>',
   R:'<svg viewBox="0 0 24 24" aria-hidden="true"><path transform="translate(24,0) scale(-1,1)" d="M10 3L3 10l7 7v-4h4a3 3 0 013 3v5h4v-5a7 7 0 00-7-7h-4z"/></svg>',
   D:'<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M10 1h4v6h4l-6 7-6-7h4z"/><rect x="3" y="16" width="18" height="6" rx="1.5"/></svg>',
-  REP:'<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M17 1l5 5-5 5V8H8a3 3 0 00-3 3v1H2v-1a6 6 0 016-6h9z"/><path d="M7 23l-5-5 5-5v3h9a3 3 0 003-3v-1h3v1a6 6 0 01-6 6H7z"/></svg>'
+  REP:'<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M17 1l5 5-5 5V8H8a3 3 0 00-3 3v1H2v-1a6 6 0 016-6h9z"/><path d="M7 23l-5-5 5-5v3h9a3 3 0 003-3v-1h3v1a6 6 0 01-6 6H7z"/></svg>',
+  M:'<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 1.5l3.1 6.6 7.2.9-5.3 5 1.4 7.1L12 17.6l-6.4 3.5L7 14l-5.3-5 7.2-.9z"/></svg>'
 };
 var EMOJI = {cow:'🐄', sheep:'🐑', pig:'🐖', chicken:'🐔', horse:'🐎'};
-var ANIMAL_WORD = {cow:'cow', sheep:'sheep', pig:'pig', chicken:'chicken', horse:'horse'};
 var PAINTS = ['#D9482B','#2B5EA7','#E9B429','#2E7D4F','#FFFFFF'];
 var SPEED_MS = {1:780, 2:480, 3:250};
 var SPEED_WORD = {1:'slow', 2:'cruise', 3:'fast'};
+var CH_NAME = {1:'Farm School', 2:'Ace School'};
 var KEY = 'oliver-flight-plan-v1';
 var BUILD = LEVELS.length; // index of the build-your-own mission
+var FULL_PAL = ['F','L','R','D','REP','M'];
 
 var S = {
-  level:0, program:[], target:-1, running:false, tool:'cow',
+  level:0, program:[], move:[], cur:null, hist:[], running:false, tool:'cow', viewCh:1,
   progress:{},
   settings:{paint:PAINTS[0], speed:2, size:1, trail:true, sound:true},
   custom:{ name:'My mission', brief:'You are the mission planner. Set up the map, then hand it to your co-pilot.',
-           start:{x:0,y:4,d:0}, animals:[{x:3,y:1,t:'cow'}], storms:[{x:2,y:2}], land:{x:5,y:0}, pal:['F','L','R','D','REP'], par:0 }
+           start:{x:0,y:4,d:0}, animals:[{x:3,y:1,t:'cow'}], storms:[{x:2,y:2}], rings:[], land:{x:5,y:0}, pal:FULL_PAL.slice(), nest:2, par:0 }
 };
 var runId = 0;
 
@@ -351,46 +413,178 @@ function cur(){ return S.level===BUILD ? S.custom : LEVELS[S.level]; }
 function isBuild(){ return S.level===BUILD; }
 function center(x,y){ return [x*100+50, y*100+50]; }
 function sleep(ms){ return new Promise(function(r){ setTimeout(r,ms); }); }
+function copy(o){ return JSON.parse(JSON.stringify(o)); }
+function chOf(i){ return i===BUILD ? S.viewCh : LEVELS[i].ch; }
+function levelsIn(ch){ var a=[]; LEVELS.forEach(function(lv,i){ if(lv.ch===ch) a.push(i); }); return a; }
+function hasMove(){ return cur().pal.indexOf('M')>=0; }
 
 /* ---------- saving ---------- */
 function save(){
-  try{ localStorage.setItem(KEY, JSON.stringify({level:S.level, progress:S.progress, settings:S.settings, custom:S.custom})); }catch(e){}
+  try{ localStorage.setItem(KEY, JSON.stringify({v:2, level:S.level, viewCh:S.viewCh, progress:S.progress, settings:S.settings, custom:S.custom})); }catch(e){}
 }
 function load(seed){
   var d = null;
   if(seed && seed.settings) d = seed;
   else { try{ d = JSON.parse(localStorage.getItem(KEY) || 'null'); }catch(e){ d = null; } }
-  if(!d) return;
-  if(typeof d.level==='number' && d.level>=0 && d.level<=BUILD) S.level = d.level;
-  if(d.progress) S.progress = d.progress;
-  if(d.settings) Object.keys(S.settings).forEach(function(k){ if(k in d.settings) S.settings[k] = d.settings[k]; });
-  if(d.custom && d.custom.start) S.custom = d.custom;
-  if(Array.isArray(d.program)) S.program = d.program;
+  if(d){
+    if(typeof d.level==='number' && d.level>=0 && d.level<=BUILD) S.level = d.level;
+    if(!d.v && d.level===10) S.level = BUILD; // the old save put Build at 10
+    if(d.viewCh===1 || d.viewCh===2) S.viewCh = d.viewCh;
+    if(d.progress) S.progress = d.progress;
+    if(d.settings) Object.keys(S.settings).forEach(function(k){ if(k in d.settings) S.settings[k] = d.settings[k]; });
+    if(d.custom && d.custom.start) S.custom = d.custom;
+    if(Array.isArray(d.program)) S.program = d.program;
+    if(Array.isArray(d.move)) S.move = d.move;
+  }
+  var c = S.custom;
+  c.rings = c.rings || []; c.animals = c.animals || []; c.storms = c.storms || [];
+  c.pal = FULL_PAL.slice(); c.nest = 2;
+  if(S.level!==BUILD) S.viewCh = LEVELS[S.level].ch;
+  if(!S.program.length && !S.move.length && !isBuild() && cur().given){ S.program = copy(cur().given.program); S.move = copy(cur().given.move || []); }
 }
 
 /* ---------- sound and speech ---------- */
-var actx = null;
+// All sounds are made live with the Web Audio API: no sound files to download.
+var actx = null, master = null, noiseBuf = null, eng = null;
 function audioInit(){
-  if(actx || !S.settings.sound) return;
-  try{ var AC = window.AudioContext || window.webkitAudioContext; if(AC) actx = new AC(); }catch(e){ actx = null; }
-}
-function beep(freq, dur, type, when, gain){
-  if(!actx || !S.settings.sound) return;
+  if(!S.settings.sound) return;
   try{
-    var t = actx.currentTime + (when||0), o = actx.createOscillator(), g = actx.createGain();
-    o.type = type || 'triangle'; o.frequency.setValueAtTime(freq, t);
-    g.gain.setValueAtTime(gain || 0.08, t); g.gain.exponentialRampToValueAtTime(0.001, t+dur);
-    o.connect(g); g.connect(actx.destination); o.start(t); o.stop(t+dur+0.02);
-  }catch(e){}
+    if(!actx){
+      var AC = window.AudioContext || window.webkitAudioContext; if(!AC) return;
+      actx = new AC();
+      var comp = actx.createDynamicsCompressor();
+      master = actx.createGain(); master.gain.value = 0.9;
+      master.connect(comp); comp.connect(actx.destination);
+      noiseBuf = actx.createBuffer(1, actx.sampleRate*2, actx.sampleRate);
+      var d = noiseBuf.getChannelData(0), last = 0;
+      for(var i=0;i<d.length;i++){ var w = Math.random()*2-1; last = (last + 0.04*w)/1.04; d[i] = w*0.6 + last*2.2; }
+    }
+    if(actx.state==='suspended') actx.resume();
+  }catch(e){ actx = null; }
 }
-function tone(kind){
-  if(kind==='fly') beep(180,0.14,'sawtooth',0,0.04);
-  else if(kind==='turn') beep(520,0.06,'square',0,0.03);
-  else if(kind==='fed'){ beep(660,0.1); beep(880,0.16,'triangle',0.1); }
-  else if(kind==='miss') beep(240,0.14,'sine');
-  else if(kind==='fail'){ beep(140,0.3,'sawtooth',0,0.06); }
-  else if(kind==='win'){ [523,659,784,1047].forEach(function(f,i){ beep(f,0.2,'triangle',i*0.12); }); }
-  else if(kind==='tap') beep(440,0.04,'square',0,0.02);
+function on(){ return actx && S.settings.sound; }
+function now(){ return actx.currentTime; }
+function noise(){ var s = actx.createBufferSource(); s.buffer = noiseBuf; s.loop = true; return s; }
+function filt(type, f, q){ var b = actx.createBiquadFilter(); b.type = type; b.frequency.value = f; b.Q.value = q || 1; return b; }
+function gainEnv(t, a, peak, d){
+  var g = actx.createGain();
+  g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(peak, t+a); g.gain.exponentialRampToValueAtTime(0.0001, t+a+d);
+  return g;
+}
+function chain(nodes){ for(var i=0;i<nodes.length-1;i++) nodes[i].connect(nodes[i+1]); nodes[nodes.length-1].connect(master); }
+function burst(t, type, f, q, a, peak, d, sweepTo){
+  var n = noise(), b = filt(type, f, q), g = gainEnv(t, a, peak, d);
+  if(sweepTo) b.frequency.exponentialRampToValueAtTime(sweepTo, t+a+d);
+  chain([n,b,g]); n.start(t, Math.random()*1.5); n.stop(t+a+d+0.05);
+}
+function voice(t, type, f0, f1, dur, peak, formants, vib){
+  var o = actx.createOscillator(); o.type = type;
+  o.frequency.setValueAtTime(f0, t); o.frequency.exponentialRampToValueAtTime(f1, t+dur);
+  if(vib){ var l = actx.createOscillator(), lg = actx.createGain(); l.frequency.value = vib[0]; lg.gain.value = vib[1]; l.connect(lg); lg.connect(o.frequency); l.start(t); l.stop(t+dur+0.05); }
+  var g = gainEnv(t, Math.min(0.08, dur*0.2), peak, dur*0.85);
+  var mix = actx.createGain(); mix.gain.value = 1;
+  formants.forEach(function(fm){ var b = filt('bandpass', fm[0], fm[1]); var fg = actx.createGain(); fg.gain.value = fm[2]||1; o.connect(b); b.connect(fg); fg.connect(mix); });
+  mix.connect(g); g.connect(master);
+  o.start(t); o.stop(t+dur+0.1);
+}
+function bell(t, f, peak, d){
+  [[1,1],[2.76,0.45],[5.4,0.22],[8.9,0.1]].forEach(function(p){
+    var o = actx.createOscillator(); o.type = 'sine'; o.frequency.value = f*p[0];
+    var g = gainEnv(t, 0.005, peak*p[1], d/p[0]*1.6); o.connect(g); g.connect(master); o.start(t); o.stop(t+d*2);
+  });
+}
+
+/* the engine: a propeller drone that runs while the plane flies */
+function engineStart(){
+  if(!on() || eng) return;
+  var t = now(), e = {};
+  e.out = actx.createGain(); e.out.gain.setValueAtTime(0.0001, t); e.out.gain.exponentialRampToValueAtTime(0.22, t+1.0);
+  e.lp = filt('lowpass', 500, 0.8);
+  e.chop = actx.createGain(); e.chop.gain.value = 0.6;                      // propeller "brrr"
+  e.lfo = actx.createOscillator(); e.lfo.type = 'triangle'; e.lfo.frequency.setValueAtTime(9, t); e.lfo.frequency.exponentialRampToValueAtTime(24, t+1.2);
+  e.lfoG = actx.createGain(); e.lfoG.gain.value = 0.4; e.lfo.connect(e.lfoG); e.lfoG.connect(e.chop.gain);
+  e.o1 = actx.createOscillator(); e.o1.type = 'sawtooth'; e.o1.frequency.setValueAtTime(32, t); e.o1.frequency.exponentialRampToValueAtTime(58, t+1.2);
+  e.o2 = actx.createOscillator(); e.o2.type = 'sawtooth'; e.o2.frequency.setValueAtTime(64.6, t); e.o2.frequency.exponentialRampToValueAtTime(117, t+1.2);
+  var g2 = actx.createGain(); g2.gain.value = 0.45; e.o2.connect(g2);
+  e.n = noise(); e.nb = filt('bandpass', 380, 0.7); var ng = actx.createGain(); ng.gain.value = 0.35; e.n.connect(e.nb); e.nb.connect(ng);
+  e.o1.connect(e.lp); g2.connect(e.lp); ng.connect(e.lp);
+  e.lp.connect(e.chop); e.chop.connect(e.out); e.out.connect(master);
+  [e.lfo, e.o1, e.o2].forEach(function(o){ o.start(t); }); e.n.start(t);
+  eng = e;
+}
+function engineSurge(amount, dur){
+  if(!on() || !eng) return;
+  var t = now(), p = eng.o1.frequency, q = eng.o2.frequency, base1 = 58, base2 = 117;
+  [[p,base1],[q,base2]].forEach(function(x){ x[0].cancelScheduledValues(t); x[0].setValueAtTime(x[0].value, t); x[0].linearRampToValueAtTime(x[1]*amount, t+dur*0.4); x[0].linearRampToValueAtTime(x[1], t+dur); });
+}
+function engineSputter(){
+  if(!on() || !eng) return;
+  var t = now(), g = eng.out.gain;
+  g.cancelScheduledValues(t); g.setValueAtTime(0.22, t);
+  for(var i=0;i<5;i++){ g.setValueAtTime(0.03, t+i*0.11); g.setValueAtTime(0.2, t+i*0.11+0.05); }
+}
+function engineStop(slow){
+  if(!eng) return;
+  var e = eng; eng = null;
+  if(!actx) return;
+  var t = now(), d = slow ? 1.6 : 0.25;
+  try{
+    e.out.gain.cancelScheduledValues(t); e.out.gain.setValueAtTime(Math.max(e.out.gain.value,0.0002), t); e.out.gain.exponentialRampToValueAtTime(0.0001, t+d);
+    e.o1.frequency.exponentialRampToValueAtTime(26, t+d); e.o2.frequency.exponentialRampToValueAtTime(52, t+d); e.lfo.frequency.exponentialRampToValueAtTime(6, t+d);
+    [e.lfo, e.o1, e.o2, e.n].forEach(function(o){ o.stop(t+d+0.05); });
+  }catch(x){}
+}
+
+/* the animals */
+function animalSound(kind, t){
+  if(kind==='cow'){        // a low "mmmooo"
+    voice(t, 'sawtooth', 150, 112, 1.05, 0.5, [[420,4,1.2],[780,5,0.7],[2400,6,0.15]], [4.5,2]);
+  } else if(kind==='sheep'){ // a shaky "baa"
+    voice(t, 'sawtooth', 290, 255, 0.75, 0.4, [[800,5,1],[1300,6,0.7],[2600,8,0.25]], [7,14]);
+  } else if(kind==='pig'){   // two snorty grunts
+    [0,0.2].forEach(function(o,i){
+      voice(t+o, 'sawtooth', 190-i*25, 115, 0.14, 0.45, [[650,3,1],[1300,4,0.4]], [30,25]);
+      burst(t+o, 'bandpass', 900, 2, 0.01, 0.2, 0.12);
+    });
+  } else if(kind==='chicken'){ // buk buk ba-GAWK
+    [0,0.13,0.26].forEach(function(o){ voice(t+o, 'square', 520, 760, 0.06, 0.18, [[1500,4,1],[2800,6,0.4]]); });
+    voice(t+0.42, 'sawtooth', 700, 980, 0.3, 0.25, [[1400,5,1],[2600,6,0.5]], [11,30]);
+  } else if(kind==='horse'){  // a whinny and a snort
+    voice(t, 'sawtooth', 980, 520, 0.95, 0.28, [[1100,4,1],[2400,6,0.4]], [13,70]);
+    burst(t+1.0, 'bandpass', 600, 1.2, 0.02, 0.3, 0.25, 300);
+  }
+}
+
+function tone(kind, extra){
+  if(!on()) return;
+  var t = now();
+  if(kind==='fly'){ engineSurge(1.07, 0.35); burst(t, 'bandpass', 700, 0.8, 0.08, 0.05, 0.3, 500); }
+  else if(kind==='turn'){ engineSurge(0.93, 0.4); burst(t, 'bandpass', 500, 1.4, 0.15, 0.18, 0.35, 1600); }
+  else if(kind==='fed'){
+    burst(t, 'highpass', 3000, 0.7, 0.01, 0.12, 0.28);                          // hay rustle
+    voice(t+0.05, 'sine', 120, 45, 0.18, 0.5, [[200,0.5,1]]);                    // bale thump
+    if(extra) animalSound(extra, t+0.25);
+  }
+  else if(kind==='miss'){ burst(t, 'highpass', 2500, 0.7, 0.01, 0.07, 0.22); voice(t+0.05, 'sine', 100, 40, 0.15, 0.35, [[180,0.5,1]]); }
+  else if(kind==='ring'){ bell(t, 1046, 0.16, 0.9); bell(t+0.09, 1568, 0.1, 0.9); }
+  else if(kind==='storm'){
+    burst(t, 'highpass', 1500, 0.7, 0.003, 0.6, 0.12);                            // crack
+    burst(t+0.05, 'lowpass', 260, 0.9, 0.08, 0.9, 2.2, 60);                       // rumble
+    engineSputter();
+  }
+  else if(kind==='edge'){                                                         // stall warning horn
+    [1620, 1690].forEach(function(f){ var o = actx.createOscillator(); o.type = 'sawtooth'; o.frequency.value = f;
+      var b = filt('bandpass', 1650, 6), g = gainEnv(t, 0.03, 0.09, 0.9); o.connect(b); b.connect(g); g.connect(master); o.start(t); o.stop(t+1.0); });
+    engineSputter();
+  }
+  else if(kind==='fail'){ engineStop(true); }
+  else if(kind==='win'){
+    burst(t, 'bandpass', 2600, 6, 0.005, 0.35, 0.09); burst(t+0.16, 'bandpass', 2400, 6, 0.005, 0.25, 0.1); // tire chirps
+    engineStop(true);
+    [523,659,784,1047].forEach(function(f,i){ bell(t+0.5+i*0.13, f, 0.12, 0.8); });
+  }
+  else if(kind==='tap'){ burst(t, 'bandpass', 2200, 1.5, 0.002, 0.3, 0.035); }
+  else if(kind==='hello'){ engineStart(); setTimeout(function(){ engineStop(true); }, 900); }
 }
 function speak(text){
   try{
@@ -404,7 +598,6 @@ function speak(text){
 /* ---------- map ---------- */
 function drawStatic(){
   var t = '';
-  // terrain tints, a creek and a pond: decoration only, kept faint
   t += '<ellipse cx="150" cy="120" rx="150" ry="80" fill="#E9D98A" opacity=".35"/>';
   t += '<ellipse cx="470" cy="360" rx="150" ry="110" fill="#BFD39C" opacity=".7"/>';
   t += '<ellipse cx="470" cy="360" rx="95" ry="62" fill="none" stroke="#A9895B" stroke-width="1.5" opacity=".5"/>';
@@ -442,6 +635,11 @@ function placePlane(x,y,angle,instant){
   el.style.transform = 'translate('+c[0]+'px,'+c[1]+'px) rotate('+angle+'deg) scale('+S.settings.size+')';
   if(instant){ el.getBoundingClientRect(); el.style.transition = ''; }
 }
+function ringSVG(c, done){
+  return '<circle cx="'+c[0]+'" cy="'+c[1]+'" r="33" fill="none" stroke="#1B2B44" stroke-width="14"/>'+
+         '<circle cx="'+c[0]+'" cy="'+c[1]+'" r="33" fill="none" stroke="'+(done?'#2E7D4F':'#E9B429')+'" stroke-width="8"/>'+
+         (done ? '' : '<circle cx="'+c[0]+'" cy="'+c[1]+'" r="33" fill="none" stroke="#fff" stroke-width="2" stroke-dasharray="6 14" opacity=".8"/>');
+}
 function drawFeatures(){
   var lv = cur(), f = '';
   if(lv.land){
@@ -454,6 +652,9 @@ function drawFeatures(){
     var c = center(s.x,s.y);
     f += '<g><rect x="'+(s.x*100+7)+'" y="'+(s.y*100+7)+'" width="86" height="86" rx="6" fill="url(#hatch)" stroke="#B3207C" stroke-width="3" stroke-dasharray="10 6"/>'+
          '<text x="'+c[0]+'" y="'+(c[1]+17)+'" text-anchor="middle" font-size="48">⛈️</text></g>';
+  });
+  (lv.rings||[]).forEach(function(r,i){
+    f += '<g id="ring'+i+'">'+ringSVG(center(r.x,r.y), false)+'</g>';
   });
   lv.animals.forEach(function(a,i){
     var c = center(a.x,a.y);
@@ -472,6 +673,10 @@ function markFed(i){
     '<g class="pop"><circle cx="'+(c[0]+32)+'" cy="'+(c[1]-30)+'" r="14" fill="#2E7D4F" stroke="#fff" stroke-width="2.5"/>'+
     '<path d="M'+(c[0]+25)+' '+(c[1]-30)+' l5 5 l9 -10" fill="none" stroke="#fff" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"/></g>';
 }
+function markRing(i){
+  var r = cur().rings[i], g = $('#ring'+i);
+  if(g) g.innerHTML = '<g class="pop">'+ringSVG(center(r.x,r.y), true)+'</g>';
+}
 function missPuff(x,y){
   var c = center(x,y), g = document.createElementNS('http://www.w3.org/2000/svg','g');
   g.setAttribute('class','pop');
@@ -489,25 +694,63 @@ function resetFlight(){
   clearMarks();
 }
 
+/* ---------- the plan as a tree ---------- */
+// A list path ("lp") names a list of blocks: [] is the flight plan, ['m'] is My move,
+// and adding indexes walks into Repeat blocks, e.g. [2] is the inside of the Repeat at position 2.
+function parsePath(s){ if(s==='' || s==null) return []; return String(s).split('.').map(function(v){ return v==='m' ? 'm' : Number(v); }); }
+function pathStr(p){ return p.join('.'); }
+function sameLp(a,b){ return pathStr(a)===pathStr(b); }
+function getList(lp){
+  var list = S.program, k = 0;
+  if(lp[0]==='m'){ list = S.move; k = 1; }
+  for(;k<lp.length;k++){ var b = list[lp[k]]; if(!b || !b.kids) return null; list = b.kids; }
+  return list;
+}
+function getBlock(path){ var l = getList(path.slice(0,-1)); return l ? l[path[path.length-1]] : null; }
+function depthOf(lp){ return lp[0]==='m' ? lp.length-1 : lp.length; }
+function curPos(){
+  if(S.cur){ var l = getList(S.cur.lp); if(l && S.cur.idx>=0 && S.cur.idx<=l.length) return S.cur; }
+  return {lp:[], idx:S.program.length};
+}
+function normCur(){ var c = curPos(); S.cur = (!c.lp.length && c.idx===S.program.length) ? null : c; }
+function canAdd(t){
+  var c = curPos(), lv = cur();
+  if(lv.pal.indexOf(t)<0) return false;
+  if(t==='M') return c.lp[0]!=='m';
+  if(t==='REP') return depthOf(c.lp) < (lv.nest||1);
+  return true;
+}
+function usesMove(list){ return list.some(function(b){ return b.t==='M' || (b.kids && usesMove(b.kids)); }); }
+
 /* ---------- panel rendering ---------- */
 function starText(n){ return n ? '★★★'.slice(0,n) : ''; }
 function renderMissions(){
-  var h = '';
-  LEVELS.forEach(function(lv,i){
-    var st = S.progress[i] || 0;
-    h += '<button class="wp" data-level="'+i+'" aria-current="'+(S.level===i)+'" aria-label="Mission '+(i+1)+', '+lv.name+(st?', '+st+' stars':'')+'"><b>'+(i+1)+'</b><i>'+starText(st)+'</i></button>';
+  var ch = chOf(S.level), h = '';
+  [1,2].forEach(function(c){
+    h += '<button class="ch" data-ch="'+c+'" aria-pressed="'+(ch===c)+'">Ch '+c+' · '+CH_NAME[c]+'</button>';
+  });
+  h += '<span class="ch-gap" aria-hidden="true"></span>';
+  levelsIn(ch).forEach(function(i,n){
+    var lv = LEVELS[i], st = S.progress[i] || 0;
+    h += '<button class="wp" data-level="'+i+'" aria-current="'+(S.level===i)+'" aria-label="Mission '+(n+1)+', '+lv.name+(st?', '+st+' stars':'')+'"><b>'+(n+1)+'</b><i>'+starText(st)+'</i></button>';
   });
   h += '<button class="wp build" data-level="'+BUILD+'" aria-current="'+(S.level===BUILD)+'"><b>BUILD</b><i></i></button>';
   $('#missions').innerHTML = h;
-  var on = $('#missions [aria-current="true"]');
+  var on = $('#missions .wp[aria-current="true"]');
   if(on && on.scrollIntoView){ try{ on.scrollIntoView({block:'nearest', inline:'nearest'}); }catch(e){} }
 }
 function renderBrief(){
   var lv = cur(), g = '';
-  $('#briefEyebrow').textContent = isBuild() ? 'Mission builder' : 'Mission ' + (S.level+1) + ' of ' + LEVELS.length;
+  if(isBuild()) $('#briefEyebrow').textContent = 'Mission builder';
+  else {
+    var list = levelsIn(lv.ch);
+    $('#briefEyebrow').textContent = 'Chapter ' + lv.ch + ' · Mission ' + (list.indexOf(S.level)+1) + ' of ' + list.length + (lv.bug ? ' · Bug hunt' : '');
+  }
   $('#briefTitle').textContent = lv.name;
   $('#briefText').textContent = lv.brief;
+  if(lv.bug) g += '<span class="goal bug">Find and fix the bug</span>';
   if(lv.animals.length) g += '<span class="goal">Feed ' + lv.animals.length + (lv.animals.length===1 ? ' animal' : ' animals') + '</span>';
+  if(lv.rings && lv.rings.length) g += '<span class="goal">Fly through ' + lv.rings.length + (lv.rings.length===1 ? ' ring' : ' rings') + '</span>';
   if(lv.land) g += '<span class="goal">Finish on the runway</span>';
   if(lv.storms.length) g += '<span class="goal">Stay out of storms</span>';
   if(lv.par) g += '<span class="goal">3 stars: ' + lv.par + ' blocks or fewer</span>';
@@ -516,10 +759,10 @@ function renderBrief(){
   tools.hidden = !isBuild();
   $('#map').classList.toggle('building', isBuild());
   if(isBuild()){
-    var list = [['plane','<span>Plane</span>','Place the plane. Tap it again to turn it'],
+    var list2 = [['plane','<span>Plane</span>','Place the plane. Tap it again to turn it'],
       ['cow',EMOJI.cow,'Cow'],['sheep',EMOJI.sheep,'Sheep'],['pig',EMOJI.pig,'Pig'],['chicken',EMOJI.chicken,'Chicken'],['horse',EMOJI.horse,'Horse'],
-      ['storm','⛈️','Storm'],['land','<span>Runway</span>','Runway'],['erase','<span>Erase</span>','Erase']];
-    tools.innerHTML = list.map(function(t){
+      ['storm','⛈️','Storm'],['ring','<span>Ring</span>','Ring'],['land','<span>Runway</span>','Runway'],['erase','<span>Erase</span>','Erase']];
+    tools.innerHTML = list2.map(function(t){
       return '<button data-tool="'+t[0]+'" aria-pressed="'+(S.tool===t[0])+'" aria-label="'+t[2]+'">'+t[1]+'</button>';
     }).join('');
   }
@@ -527,61 +770,90 @@ function renderBrief(){
 function renderPalette(){
   var lv = cur();
   $('#palette').innerHTML = lv.pal.map(function(t){
-    var off = (t==='REP' && S.target>=0) || S.running;
+    var off = S.running || !canAdd(t);
     return '<button class="cmd c-'+t+'" data-cmd="'+t+'"'+(off?' disabled':'')+'>'+ICON[t]+NAME[t]+'</button>';
   }).join('');
 }
 function chipHTML(b, path){
-  return '<button class="chip c-'+b.t+'" data-path="'+path+'" aria-label="'+NAME[b.t]+'. Tap to remove">'+ICON[b.t]+NAME[b.t]+'</button>';
+  var ps = pathStr(path);
+  return '<button class="chip c-'+b.t+'" data-path="'+ps+'" aria-label="'+NAME[b.t]+'. Tap to remove">'+ICON[b.t]+NAME[b.t]+'</button>';
+}
+function slotHere(text){ return '<span class="slot here" aria-hidden="true">'+text+'</span>'; }
+function repHTML(b, path){
+  var ps = pathStr(path), id = path.join('-'), tgt = !S.running && sameLp(curPos().lp, path);
+  return '<div class="rep'+(tgt?' target':'')+'" data-rep="'+ps+'">'+
+    '<div class="rep-head"><span class="rep-title">'+ICON.REP+'Repeat</span>'+
+    '<button class="step" data-step="-1" data-p="'+ps+'" aria-label="Repeat fewer times">−</button>'+
+    '<span class="times" aria-label="'+b.n+' times">×'+b.n+'</span>'+
+    '<button class="step" data-step="1" data-p="'+ps+'" aria-label="Repeat more times">+</button>'+
+    '<span class="lap" id="lap-'+id+'"></span>'+
+    '<button class="rep-x" data-del="'+ps+'" aria-label="Remove this Repeat">✕</button></div>'+
+    '<div class="rep-body" data-body="'+ps+'">'+listHTML(b.kids, path)+'</div></div>';
+}
+function listHTML(list, lp){
+  var c = curPos(), here = !S.running && sameLp(c.lp, lp), top = !lp.length, h = '';
+  list.forEach(function(b,i){
+    if(here && c.idx===i) h += slotHere(top ? 'next block goes here' : 'goes here');
+    var path = lp.concat(i);
+    h += b.t==='REP' ? repHTML(b, path) : chipHTML(b, path);
+  });
+  if(here && c.idx===list.length){
+    if(top){ if(list.length) h += slotHere('next'); }
+    else h += slotHere('next block goes here') + '<button class="done" data-done="'+pathStr(lp)+'">Done</button>';
+  } else if(!S.running){
+    if(top){ if(list.length) h += '<button class="slot end" data-open="" aria-label="Add blocks at the end of the flight plan">+</button>'; }
+    else h += '<button class="slot" data-open="'+pathStr(lp)+'" aria-label="Add blocks here">+</button>';
+  }
+  return h;
 }
 function renderProgram(){
-  var h = '';
-  S.program.forEach(function(b,i){
-    if(b.t==='REP'){
-      var tgt = S.target===i;
-      h += '<div class="rep'+(tgt?' target':'')+'" data-rep="'+i+'">'+
-        '<div class="rep-head"><span class="rep-title">'+ICON.REP+'Repeat</span>'+
-        '<button class="step" data-step="-1" data-i="'+i+'" id="less'+i+'" aria-label="Repeat fewer times">−</button>'+
-        '<span class="times" aria-label="'+b.n+' times">×'+b.n+'</span>'+
-        '<button class="step" data-step="1" data-i="'+i+'" id="more'+i+'" aria-label="Repeat more times">+</button>'+
-        '<span class="lap" id="lap'+i+'"></span>'+
-        '<button class="rep-x" data-del="'+i+'" aria-label="Remove this Repeat">✕</button></div>'+
-        '<div class="rep-body" data-body="'+i+'">'+
-        b.kids.map(function(k,j){ return chipHTML(k, i+'.'+j); }).join('')+
-        (tgt ? '<span class="slot here" aria-hidden="true">next block goes here</span><button class="done" data-done="1">Done</button>'
-             : '<button class="slot" data-open="'+i+'" aria-label="Add more blocks inside this Repeat">+</button>')+
-        '</div></div>';
-    } else h += chipHTML(b, ''+i);
-  });
-  if(!S.program.length) h += '<span class="empty">Tap a command above to start your flight plan.</span>';
-  else if(S.target<0 && !S.running) h += '<span class="slot here" aria-hidden="true">next</span>';
+  var lv = cur(), c = curPos();
+  var h = listHTML(S.program, []);
+  if(!S.program.length && !c.lp.length) h += '<span class="empty">Tap a command above to start your flight plan.</span>';
   var plan = $('#plan');
   plan.innerHTML = h;
   plan.classList.toggle('locked', S.running);
-  var n = countBlocks(S.program), lv = cur();
-  $('#count').textContent = n + (n===1 ? ' block' : ' blocks') + (lv.par ? ' · par ' + lv.par : '');
-  $('#undoBtn').disabled = S.running || !n;
-  $('#clearBtn').disabled = S.running || !n;
+  var mc = $('#moveCard'), mp = $('#movePlan');
+  mc.hidden = !hasMove();
+  if(hasMove()){
+    var mh = listHTML(S.move, ['m']);
+    if(!S.move.length && c.lp[0]!=='m') mh = '<span class="empty">Tap + and then commands to teach the plane a move.</span>' + mh;
+    mp.innerHTML = mh;
+    mp.classList.toggle('locked', S.running);
+    var mn = countList(S.move);
+    $('#moveCount').textContent = mn + (mn===1 ? ' block' : ' blocks');
+  }
+  var n = countBlocks(S.program, S.move);
+  $('#count').textContent = n + (n===1 ? ' block' : ' blocks') + (hasMove() ? ' with My move' : '') + (lv.par ? ' · par ' + lv.par : '');
+  $('#undoBtn').disabled = S.running || !S.hist.length;
+  var clr = $('#clearBtn');
+  clr.textContent = (!isBuild() && lv.given) ? 'Reset' : 'Clear';
+  clr.disabled = S.running || (!n && !lv.given);
   var go = $('#goBtn');
   go.textContent = S.running ? 'Stop' : 'Take off';
   go.classList.toggle('stop', S.running);
   renderPalette();
 }
 function clearMarks(){
-  var els = document.querySelectorAll('#plan .now, #plan .bad');
+  var els = document.querySelectorAll('.plan .now, .plan .bad');
   for(var i=0;i<els.length;i++) els[i].classList.remove('now','bad');
-  var laps = document.querySelectorAll('#plan .lap');
+  var laps = document.querySelectorAll('.plan .lap');
   for(var j=0;j<laps.length;j++) laps[j].textContent = '';
 }
-function markChip(path, lap, cls){
-  var olds = document.querySelectorAll('#plan .now');
+function markEl(path, cls){
+  if(!path) return;
+  var el = document.querySelector('.plan [data-path="'+pathStr(path)+'"]');
+  if(el){ el.classList.add(cls); if(el.scrollIntoView){ try{ el.scrollIntoView({block:'nearest'}); }catch(e){} } }
+}
+function markFrame(fr, cls){
+  var olds = document.querySelectorAll('.plan .now');
   for(var i=0;i<olds.length;i++) olds[i].classList.remove('now');
-  var el = document.querySelector('#plan [data-path="'+path.join('.')+'"]');
-  if(el){ el.classList.add(cls || 'now'); if(el.scrollIntoView){ try{ el.scrollIntoView({block:'nearest'}); }catch(e){} } }
-  if(path.length===2){
-    var lp = $('#lap'+path[0]);
-    if(lp) lp.textContent = 'lap ' + lap + ' of ' + S.program[path[0]].n;
-  }
+  markEl(fr.call, cls || 'now');
+  markEl(fr.path, cls || 'now');
+  (fr.laps||[]).forEach(function(l){
+    var lp = document.getElementById('lap-'+l.path.join('-'));
+    if(lp) lp.textContent = 'lap ' + l.n + ' of ' + l.of;
+  });
 }
 function showResult(kind, html){
   var r = $('#result');
@@ -604,111 +876,143 @@ function renderAll(){
 }
 
 /* ---------- editing the flight plan ---------- */
-function addCmd(t){
-  if(S.running) return;
-  audioInit(); tone('tap'); hideResult(); clearMarks();
-  if(t==='REP'){
-    if(S.target>=0) return;
-    S.program.push({t:'REP', n:3, kids:[]});
-    S.target = S.program.length-1;
-  } else if(S.target>=0 && S.program[S.target]){
-    S.program[S.target].kids.push({t:t});
-  } else {
-    S.program.push({t:t});
-  }
-  renderProgram();
+function snapshot(){
+  S.hist.push(JSON.stringify({p:S.program, m:S.move, c:S.cur}));
+  if(S.hist.length>60) S.hist.shift();
 }
-function removeAt(path){
-  var p = path.split('.').map(Number);
-  if(p.length===2){ S.program[p[0]].kids.splice(p[1],1); }
-  else {
-    S.program.splice(p[0],1);
-    if(S.target===p[0]) S.target = -1; else if(S.target>p[0]) S.target--;
+function edited(){ normCur(); hideResult(); clearMarks(); renderProgram(); }
+function addCmd(t){
+  if(S.running || !canAdd(t)) return;
+  audioInit(); tone('tap');
+  var c = curPos(), list = getList(c.lp);
+  if(!list) return;
+  snapshot();
+  if(t==='REP'){
+    list.splice(c.idx, 0, {t:'REP', n:3, kids:[]});
+    S.cur = {lp:c.lp.concat(c.idx), idx:0};
+  } else {
+    list.splice(c.idx, 0, {t:t});
+    S.cur = {lp:c.lp, idx:c.idx+1};
   }
-  hideResult(); renderProgram();
+  edited();
+}
+function removeAt(ps){
+  var p = parsePath(ps), lp = p.slice(0,-1), list = getList(lp);
+  if(!list) return;
+  snapshot();
+  list.splice(p[p.length-1], 1);
+  S.cur = {lp:lp, idx:p[p.length-1]};
+  edited();
+}
+function openList(ps){
+  var lp = parsePath(ps), list = getList(lp);
+  if(!list) return;
+  S.cur = {lp:lp, idx:list.length};
+  edited();
 }
 function undo(){
-  if(S.running || !S.program.length) return;
-  var t = S.target;
-  if(t>=0 && S.program[t] && S.program[t].kids.length){ S.program[t].kids.pop(); }
-  else {
-    var last = S.program[S.program.length-1];
-    if(last.t==='REP' && last.kids.length && t<0) last.kids.pop();
-    else { S.program.pop(); if(S.target>=S.program.length) S.target = -1; }
-  }
-  hideResult(); renderProgram();
+  if(S.running || !S.hist.length) return;
+  var h = JSON.parse(S.hist.pop());
+  S.program = h.p; S.move = h.m; S.cur = h.c;
+  edited();
+}
+function clearPlan(){
+  if(S.running) return;
+  snapshot();
+  var lv = cur();
+  if(!isBuild() && lv.given){ S.program = copy(lv.given.program); S.move = copy(lv.given.move || []); }
+  else { S.program = []; S.move = []; }
+  S.cur = null;
+  resetFlight(); edited();
 }
 function gotoLevel(i){
-  runId++; S.running = false;
-  S.level = i; S.program = []; S.target = -1;
+  runId++; S.running = false; engineStop(false);
+  S.level = i; S.cur = null; S.hist = [];
+  var lv = cur();
+  if(!isBuild()){ S.viewCh = lv.ch; }
+  S.program = (!isBuild() && lv.given) ? copy(lv.given.program) : [];
+  S.move = (!isBuild() && lv.given) ? copy(lv.given.move || []) : [];
   hideResult(); save(); renderAll();
+}
+function gotoChapter(ch){
+  var list = levelsIn(ch), pick = list[0];
+  for(var k=0;k<list.length;k++){ if(!S.progress[list[k]]){ pick = list[k]; break; } }
+  gotoLevel(pick);
 }
 
 /* ---------- flying ---------- */
 function failText(res){
-  if(res.why==='edge') return '<p><b>Off the chart.</b> The plan tried to fly past the edge of the map. Look at the pink block and turn before the edge.</p>';
-  if(res.why==='storm') return '<p><b>Storm cell.</b> The pink block flew into a thunderstorm. Plan a route around it.</p>';
+  var inMove = res.path && res.path[0]==='m';
+  if(res.why==='edge') return '<p><b>Off the chart.</b> The plan tried to fly past the edge of the map. Look at the pink block' + (inMove ? ' in My move' : '') + ' and turn before the edge.</p>';
+  if(res.why==='storm') return '<p><b>Storm cell.</b> The pink block' + (inMove ? ' in My move' : '') + ' flew into a thunderstorm. Plan a route around it.</p>';
   if(res.why==='hungry') return '<p><b>Still hungry: ' + res.hungry + '.</b> Fly over each animal and use Drop hay while you are on top of it.</p>';
-  return '<p><b>Almost.</b> The hay is delivered. Now finish the plan on the runway.</p>';
+  if(res.why==='rings') return '<p><b>Missed ' + res.missed + (res.missed===1 ? ' ring' : ' rings') + '.</b> Fly through every gold ring.</p>';
+  return '<p><b>Almost.</b> Now finish the plan on the runway.</p>';
 }
 function fly(){
   var lv = cur();
-  if(S.running){ runId++; S.running = false; resetFlight(); renderProgram(); return; }
+  if(S.running){ runId++; S.running = false; engineStop(true); resetFlight(); renderProgram(); return; }
   hideResult();
-  if(!countBlocks(S.program)){ showResult('warn','<p><b>Your flight plan is empty.</b> Tap a command to add it.</p>'); return; }
-  if(isBuild() && !lv.animals.length && !lv.land){ showResult('warn','<p><b>No goal yet.</b> Add an animal or a runway to the map first.</p>'); return; }
-  audioInit();
-  S.target = -1; S.running = true;
+  if(!countBlocks(S.program, [])){ showResult('warn','<p><b>Your flight plan is empty.</b> Tap a command to add it.</p>'); return; }
+  if(usesMove(S.program) && !S.move.length){ showResult('warn','<p><b>My move is empty.</b> Teach the plane its move first: tap + in the green box, then tap commands.</p>'); return; }
+  if(isBuild() && !lv.animals.length && !lv.land && !lv.rings.length){ showResult('warn','<p><b>No goal yet.</b> Add an animal, a ring or a runway to the map first.</p>'); return; }
+  audioInit(); engineStart();
+  S.cur = null; S.running = true;
   var my = ++runId;
   resetFlight(); renderProgram();
-  var sim = simulate(lv, S.program);
+  var sim = simulate(lv, S.program, S.move);
   var angle = lv.start.d*90, pts = [center(lv.start.x, lv.start.y)], ms = SPEED_MS[S.settings.speed];
   var i = 0;
   function next(){
     if(my!==runId) return;
     if(i>=sim.frames.length){ finish(sim.result, my); return; }
     var fr = sim.frames[i++];
-    markChip(fr.path, fr.lap);
+    markFrame(fr);
     var body = $('#planeBody');
     if(fr.turn){ angle += fr.turn*90; placePlane(fr.x, fr.y, angle); tone('turn'); }
     else if(fr.c==='F'){
-      if(fr.ev==='edge'){ body.classList.remove('shake'); void body.getBoundingClientRect(); body.classList.add('shake'); tone('fail'); }
+      if(fr.ev==='edge'){ body.classList.remove('shake'); void body.getBoundingClientRect(); body.classList.add('shake'); tone('edge'); }
       else { placePlane(fr.x, fr.y, angle); tone('fly'); }
     }
     else if(fr.c==='D'){
-      if(fr.ev==='fed'){ markFed(fr.fedIdx); tone('fed'); } else { missPuff(fr.x, fr.y); tone('miss'); }
+      if(fr.ev==='fed'){ markFed(fr.fedIdx); tone('fed', lv.animals[fr.fedIdx].t); } else { missPuff(fr.x, fr.y); tone('miss'); }
     }
     sleep(ms).then(function(){
       if(my!==runId) return;
       if(fr.c==='F' && fr.ev!=='edge'){ pts.push(center(fr.x, fr.y)); drawTrail(pts); }
-      if(fr.ev==='storm'){ body.classList.remove('shake'); void body.getBoundingClientRect(); body.classList.add('shake'); tone('fail'); sleep(380).then(next); }
+      if(fr.ringIdx>=0){ markRing(fr.ringIdx); tone('ring'); }
+      if(fr.ev==='storm'){ body.classList.remove('shake'); void body.getBoundingClientRect(); body.classList.add('shake'); tone('storm'); sleep(380).then(next); }
       else next();
     });
   }
-  sleep(200).then(next);
+  sleep(eng ? 900 : 200).then(next);
 }
 function finish(res, my){
   if(my!==runId) return;
   S.running = false;
   renderProgram();
   if(res.ok){
-    var lv = cur(), n = countBlocks(S.program), st = starsFor(lv, S.program);
+    var lv = cur(), n = countBlocks(S.program, S.move), st = starsFor(lv, S.program, S.move);
     tone('win');
     var body = $('#planeBody'); body.classList.remove('wag'); void body.getBoundingClientRect(); body.classList.add('wag');
-    var h = '<div><div class="big">Mission complete</div>';
+    var h = '<div><div class="big">' + (lv.bug ? 'Bug fixed' : 'Mission complete') + '</div>';
     if(!isBuild()){
       if(!S.progress[S.level] || S.progress[S.level]<st) S.progress[S.level] = st;
       save(); renderMissions();
       h += '<div class="stars" aria-label="'+st+' of 3 stars">' + '★★★'.slice(0,st) + '<s>' + '★★★'.slice(0,3-st) + '</s></div></div>';
-      h += '<p>You used ' + n + (n===1?' block':' blocks') + '.' + (st<3 ? ' Can you do it in ' + lv.par + '? Look for steps that repeat.' : ' Three stars. Nice flying, Captain.') + '</p>';
-      h += (S.level < LEVELS.length-1) ? '<button data-next="'+(S.level+1)+'">Next mission</button>' : '<button data-next="'+BUILD+'">Build your own</button>';
+      var tip = hasMove() ? ' Look for steps that happen again and again, and put them in My move or a Repeat.' : ' Look for steps that repeat.';
+      h += '<p>You used ' + n + (n===1?' block':' blocks') + '.' + (st<3 ? ' Can you do it in ' + lv.par + '?' + tip : (lv.bug ? ' Real programmers call that debugging. Great work, Captain.' : ' Three stars. Nice flying, Captain.')) + '</p>';
+      if(S.level < LEVELS.length-1){
+        var nx = LEVELS[S.level+1];
+        h += '<button data-next="'+(S.level+1)+'">' + (nx.ch!==lv.ch ? 'Start Chapter ' + nx.ch : 'Next mission') + '</button>';
+      } else h += '<button data-next="'+BUILD+'">Build your own</button>';
     } else {
       h += '</div><p>Your mission works in ' + n + (n===1?' block':' blocks') + '. Hand it to your co-pilot and see if they can beat that.</p><button data-clearplan="1">Clear the plan</button>';
     }
     showResult('win', h);
   } else {
     tone('fail');
-    if(res.path) markChip(res.path, 0, 'bad');
+    if(res.path) markFrame({path:res.path, call:res.call, laps:[]}, 'bad');
     showResult('fail', failText(res));
   }
 }
@@ -720,6 +1024,7 @@ function buildTap(x,y){
   function wipe(){
     c.animals = c.animals.filter(function(a){ return !(a.x===x && a.y===y); });
     c.storms = c.storms.filter(function(a){ return !(a.x===x && a.y===y); });
+    c.rings = c.rings.filter(function(a){ return !(a.x===x && a.y===y); });
     if(c.land && c.land.x===x && c.land.y===y) c.land = null;
   }
   hideResult();
@@ -731,40 +1036,52 @@ function buildTap(x,y){
   else if(t==='land'){ wipe(); c.land = {x:x, y:y}; }
   else if(onStart){ showResult('warn','<p><b>The plane is parked there.</b> Pick Plane and move it first.</p>'); return; }
   else if(t==='storm'){ wipe(); c.storms.push({x:x, y:y}); }
+  else if(t==='ring'){ wipe(); c.rings.push({x:x, y:y}); }
   else { wipe(); c.animals.push({x:x, y:y, t:t}); }
   audioInit(); tone('tap');
   save(); renderBrief(); resetFlight();
 }
 
 /* ---------- events ---------- */
+function planClick(e){
+  if(S.running) return;
+  var el;
+  if((el = e.target.closest('[data-step]'))){
+    var blk = getBlock(parsePath(el.getAttribute('data-p')));
+    if(!blk) return;
+    var nv = Math.max(2, Math.min(9, blk.n + Number(el.getAttribute('data-step'))));
+    if(nv!==blk.n){ snapshot(); blk.n = nv; }
+    audioInit(); tone('tap'); hideResult(); clearMarks(); renderProgram(); return;
+  }
+  if((el = e.target.closest('[data-del]'))){ removeAt(el.getAttribute('data-del')); return; }
+  if((el = e.target.closest('[data-done]'))){
+    // Done steps out of this box: back into the box around it, just after this block
+    var dl = parsePath(el.getAttribute('data-done')), last = dl[dl.length-1];
+    S.cur = (typeof last==='number') ? {lp:dl.slice(0,-1), idx:last+1} : null;
+    edited(); return;
+  }
+  if((el = e.target.closest('[data-path]'))){ removeAt(el.getAttribute('data-path')); return; }
+  if((el = e.target.closest('[data-open]'))){ openList(el.getAttribute('data-open')); return; }
+  if((el = e.target.closest('[data-body]'))){ openList(el.getAttribute('data-body')); return; }
+  if(e.currentTarget.id==='movePlan' && curPos().lp[0]!=='m'){ openList('m'); }
+}
 function wire(){
   $('#missions').addEventListener('click', function(e){
+    var c = e.target.closest('[data-ch]'); if(c){ gotoChapter(Number(c.getAttribute('data-ch'))); return; }
     var b = e.target.closest('[data-level]'); if(b) gotoLevel(Number(b.getAttribute('data-level')));
   });
   $('#palette').addEventListener('click', function(e){
     var b = e.target.closest('[data-cmd]'); if(b && !b.disabled) addCmd(b.getAttribute('data-cmd'));
   });
-  $('#plan').addEventListener('click', function(e){
-    if(S.running) return;
-    var el;
-    if((el = e.target.closest('[data-step]'))){
-      var blk = S.program[Number(el.getAttribute('data-i'))];
-      blk.n = Math.max(2, Math.min(9, blk.n + Number(el.getAttribute('data-step'))));
-      hideResult(); renderProgram(); return;
-    }
-    if((el = e.target.closest('[data-del]'))){ removeAt(el.getAttribute('data-del')); return; }
-    if((el = e.target.closest('[data-done]'))){ S.target = -1; renderProgram(); return; }
-    if((el = e.target.closest('[data-path]'))){ removeAt(el.getAttribute('data-path')); return; }
-    if((el = e.target.closest('[data-open]'))){ S.target = Number(el.getAttribute('data-open')); renderProgram(); return; }
-    if((el = e.target.closest('[data-body]'))){ S.target = Number(el.getAttribute('data-body')); renderProgram(); return; }
-  });
+  $('#plan').addEventListener('click', planClick);
+  $('#movePlan').addEventListener('click', planClick);
   $('#goBtn').addEventListener('click', fly);
   $('#undoBtn').addEventListener('click', undo);
-  $('#clearBtn').addEventListener('click', function(){ if(S.running) return; S.program = []; S.target = -1; hideResult(); resetFlight(); renderProgram(); });
+  $('#clearBtn').addEventListener('click', clearPlan);
   $('#result').addEventListener('click', function(e){
     var b = e.target.closest('[data-next]');
     if(b){ gotoLevel(Number(b.getAttribute('data-next'))); return; }
-    if(e.target.closest('[data-clearplan]')){ S.program = []; S.target = -1; hideResult(); resetFlight(); renderProgram(); }
+    if(e.target.closest('[data-clearplan]')) clearPlan();
   });
   $('#sayBtn').addEventListener('click', function(){ speak(cur().name + '. ' + cur().brief); });
   if(!('speechSynthesis' in window)) $('#sayBtn').hidden = true;
@@ -789,7 +1106,7 @@ function wire(){
     if(!S.running){ var lv = cur(); placePlane(lv.start.x, lv.start.y, lv.start.d*90, true); }
   });
   $('#trail').addEventListener('change', function(){ S.settings.trail = this.checked; save(); if(!this.checked) drawTrail([]); });
-  $('#sound').addEventListener('change', function(){ S.settings.sound = this.checked; save(); if(this.checked){ audioInit(); tone('fed'); } });
+  $('#sound').addEventListener('change', function(){ S.settings.sound = this.checked; save(); if(this.checked){ audioInit(); tone('hello'); } else engineStop(false); });
 }
 
 function start(seed){
@@ -798,7 +1115,7 @@ function start(seed){
   try{
     if(window.claude && window.claude.hot && window.claude.hot.snapshot){
       window.claude.hot.snapshot(function(){
-        return {level:S.level, program:S.program, progress:S.progress, settings:S.settings, custom:S.custom};
+        return {v:2, level:S.level, viewCh:S.viewCh, program:S.program, move:S.move, progress:S.progress, settings:S.settings, custom:S.custom};
       });
     }
   }catch(e){}
