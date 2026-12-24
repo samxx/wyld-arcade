@@ -39,6 +39,20 @@ kbd{display:inline-block;min-width:30px;text-align:center;padding:2px 7px;border
 .big{width:100%;height:68px;border:4px solid var(--ink);border-radius:16px;background:var(--green);color:#fff;font-family:var(--display);font-size:30px;box-shadow:0 6px 0 var(--ink)}
 .big:active{transform:translateY(6px);box-shadow:none}
 .row2{display:flex;gap:10px;margin-top:12px}
+.lvls{display:flex;gap:6px;overflow-x:auto;padding:4px 2px 8px}
+.lvls button{flex:none;width:44px;height:44px;border:3px solid var(--ink);border-radius:12px;background:#fff;font-weight:700;font-size:16px}
+.lvls button[aria-pressed="true"]{background:var(--orange);color:#fff}
+.lvls button.done{background:#E3F4E6}
+.lvls button.done[aria-pressed="true"]{background:var(--orange)}
+.lvls button:disabled{opacity:.35}
+.shelf{display:flex;gap:6px;flex-wrap:wrap;margin:6px 0 12px}
+.shelf span{font-size:13px;font-weight:700;border:2px solid var(--ink);border-radius:999px;padding:4px 10px;background:#fff}
+.shelf span.lock{opacity:.45;border-style:dashed}
+.goalline{font-weight:700;margin:4px 0 12px}
+#goal{position:absolute;top:60px;left:50%;transform:translateX(-50%);font-size:16px;white-space:nowrap}
+.unlock{font-family:var(--display);font-size:24px;color:var(--orange);margin:6px 0 0}
+details.free{margin-top:12px}
+details.free summary{cursor:pointer;font-weight:700;padding:8px 0}
 .row2 button{flex:1;height:52px;border:3px solid var(--ink);border-radius:14px;background:#fff;font-weight:700}
 .standings{list-style:none;padding:0;margin:10px 0 0}
 .standings li{display:flex;align-items:center;gap:10px;padding:8px 10px;border-radius:10px;font-weight:600}
@@ -77,6 +91,12 @@ kbd{display:inline-block;min-width:30px;text-align:center;padding:2px 7px;border
 #ammo .darts i{width:6px;height:20px;border-radius:3px;background:var(--orange);border-top:5px solid var(--blue)}
 #ammo .darts i.gone{opacity:.2}
 #ammo .rl{color:var(--yellow);font-size:14px;height:18px}
+#ammo .wn{font-family:var(--display);font-size:18px;color:var(--yellow);margin-bottom:2px}
+#ammo .slots{display:flex;gap:4px;justify-content:flex-end;margin-bottom:6px}
+#ammo .slots b{min-width:24px;height:24px;padding:0 5px;border-radius:6px;border:2px solid rgba(255,255,255,.5);font-size:13px;display:flex;align-items:center;justify-content:center;opacity:.6}
+#ammo .slots b.on{background:var(--yellow);color:var(--ink);border-color:var(--ink);opacity:1}
+#ammo .darts.many i{width:4px;height:16px;border-top-width:4px}
+#tips{position:absolute;left:14px;bottom:14px;font-size:13px;opacity:.85}
 #toast{position:absolute;left:50%;top:30%;transform:translate(-50%,-50%);font-family:var(--display);font-size:clamp(26px,4vw,40px);color:var(--yellow);text-shadow:3px 3px 0 var(--ink);opacity:0;transition:opacity .4s;white-space:nowrap}
 #toast.on{opacity:1;transition:none}
 #shield{position:absolute;left:50%;bottom:90px;transform:translateX(-50%);font-size:15px}
@@ -108,6 +128,7 @@ kbd{display:inline-block;min-width:30px;text-align:center;padding:2px 7px;border
 #bScope{right:150px;bottom:150px;width:74px;height:74px;background:var(--blue)}
 #bJump{right:150px;bottom:40px;width:74px;height:74px;background:var(--green)}
 #bReload{right:40px;bottom:20px;width:70px;height:70px;background:var(--ink)}
+#bSwap{right:250px;bottom:70px;width:74px;height:74px;background:var(--yellow);color:var(--ink)}
 #bPause{right:14px;top:auto;bottom:auto;top:200px;width:56px;height:56px;background:rgba(28,36,48,.8);font-size:13px}
 </style>
 </head>
@@ -120,11 +141,13 @@ kbd{display:inline-block;min-width:30px;text-align:center;padding:2px 7px;border
   <div id="cross"><i></i><i></i><i></i><i></i></div>
   <div id="hitmark"><i></i><i></i></div>
   <div id="timer" class="pill">3:00</div>
+  <div id="goal" class="pill hidden"></div>
   <div id="board" class="pill"></div>
   <div id="feed"></div>
-  <div id="ammo" class="pill"><div class="n" id="ammoN">12<small> / 12</small></div><div class="darts" id="ammoD"></div><div class="rl" id="ammoR"></div></div>
+  <div id="ammo" class="pill"><div class="slots" id="ammoS"></div><div class="wn" id="ammoW">Blaster</div><div class="n" id="ammoN">12<small> / 12</small></div><div class="darts" id="ammoD"></div><div class="rl" id="ammoR"></div></div>
   <div id="toast"></div>
   <div id="shield" class="pill hidden">Shield on</div>
+  <div id="tips" class="pill">Esc pause · number keys or Q switch blaster</div>
 </div>
 
 <div id="outbox" class="hidden">
@@ -141,6 +164,7 @@ kbd{display:inline-block;min-width:30px;text-align:center;padding:2px 7px;border
   <button class="tb" id="bScope" aria-pressed="false">Scope</button>
   <button class="tb" id="bJump">Jump</button>
   <button class="tb" id="bReload">Reload</button>
+  <button class="tb" id="bSwap">Switch</button>
   <button class="tb" id="bPause">Pause</button>
 </div>
 
@@ -148,10 +172,19 @@ kbd{display:inline-block;min-width:30px;text-align:center;padding:2px 7px;border
   <div class="card">
     <h1>Pow Pow Battle</h1>
     <p class="sub">Oliver's foam dart battle · safety goggles on</p>
-    <p class="rules">Every player for themselves. If a foam dart hits you, you sit on the bench for <b>20 seconds</b>. Whoever tags the most players before time runs out wins.</p>
+    <p class="rules">Win levels to unlock new blasters, then switch between them in battle. While you switch, you can't shoot and nobody can tag you. Every player for themselves. If a foam dart hits you, you sit on the bench for <b>20 seconds</b>. Whoever tags the most players before time runs out wins.</p>
+    <p class="eyebrow" style="margin:0;font-weight:700">Levels</p>
+    <div class="lvls" id="lvls" role="group" aria-label="Pick a level"></div>
+    <p class="goalline" id="lvlGoal"></p>
+    <p style="margin:0;font-weight:700">Blasters · a new one every 3 levels</p>
+    <div class="shelf" id="shelf"></div>
+    <button class="big" id="levelBtn">PLAY LEVEL 1</button>
+    <details class="free"><summary>Free play: pick your own settings</summary>
     <div class="opt"><b>Players</b><div class="seg" data-set="bots"><button data-v="3">4</button><button data-v="5">6</button><button data-v="7">8</button></div></div>
     <div class="opt"><b>Computer</b><div class="seg" data-set="diff"><button data-v="easy">Easy</button><button data-v="normal">Normal</button><button data-v="hard">Hard</button></div></div>
     <div class="opt"><b>Round</b><div class="seg" data-set="mins"><button data-v="2">2 min</button><button data-v="3">3 min</button><button data-v="5">5 min</button></div></div>
+    <button class="big" id="playBtn" style="height:56px;font-size:24px;background:var(--blue)">FREE PLAY</button>
+    </details>
     <div class="opt"><b>Sound</b><div class="seg" data-set="sound"><button data-v="1">On</button><button data-v="0">Off</button></div></div>
     <div class="keys" id="keysHelp">
       <span><kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> move</span>
@@ -160,10 +193,10 @@ kbd{display:inline-block;min-width:30px;text-align:center;padding:2px 7px;border
       <span><kbd>Right-click</kbd> or <kbd>E</kbd> scope</span>
       <span><kbd>R</kbd> reload</span>
       <span><kbd>Space</kbd> jump · <kbd>Shift</kbd> run</span>
+      <span><kbd>1</kbd>–<kbd>8</kbd> or <kbd>Q</kbd> switch blaster</span>
       <span><kbd>Esc</kbd> pause</span>
     </div>
-    <p class="keys hidden" id="touchHelp" style="display:block">Left circle to move. Drag on the right side to look. Tap FIRE to shoot and Scope to zoom.</p>
-    <button class="big" id="playBtn">PLAY</button>
+    <p class="keys hidden" id="touchHelp" style="display:block">Left circle to move. Drag on the right side to look. Tap FIRE to shoot, Scope to zoom, Switch to change blasters, and Pause to take a break.</p>
   </div>
 </section>
 
@@ -181,7 +214,8 @@ kbd{display:inline-block;min-width:30px;text-align:center;padding:2px 7px;border
     <h2 id="endTitle">Round over</h2>
     <p class="rules" id="endLine"></p>
     <ol class="standings" id="endList"></ol>
-    <div class="row2"><button id="againBtn" style="background:var(--green);color:#fff">Play again</button><button id="menuBtn">Change settings</button></div>
+    <p class="unlock" id="endUnlock"></p>
+    <div class="row2"><button id="nextBtn" style="background:var(--orange);color:#fff">Next level</button><button id="againBtn" style="background:var(--green);color:#fff">Play again</button><button id="menuBtn">Change settings</button></div>
   </div>
 </section>
 
@@ -195,6 +229,36 @@ if(!T){ document.getElementById('loading').textContent = 'The 3D engine did not 
 /* ---------------- constants ---------------- */
 var ARENA = 22, G = 5, DART_SPEED = 30, MAG = 12, OUT_TIME = 20, TAG_ANIM = 1.2;
 var BENCH_Z = -(ARENA + 2.4), DECK = .7;
+// Oliver's blasters. While you switch, you can't shoot and nobody can tag you.
+var SWAP_TIME = .8, SWAP_WAIT = 2.5;
+var WEAPONS = [
+  {name:'Blaster',       unlock:0,  mag:12, gap:.3,  speed:30, reload:1.5, pellets:1, spread:[.012,.022,.002],  fov:20, body:'#FF6A13', barrel:.26},
+  {name:'Rapid Fire',    unlock:3,  mag:30, gap:.1,  speed:30, reload:2.2, pellets:1, spread:[.03,.045,.012],   fov:28, body:'#1C78D4', barrel:.2, drum:true},
+  {name:'Scatter',       unlock:6,  mag:6,  gap:.75, speed:26, reload:1.8, pellets:5, spread:[.07,.08,.05],     fov:40, body:'#C2185B', barrel:.16, wide:true},
+  {name:'Long Shot',     unlock:9,  mag:5,  gap:1.0, speed:50, reload:2.4, pellets:1, spread:[.03,.045,.0005],  fov:11, body:'#2E9E4F', barrel:.55},
+  {name:'Double Barrel', unlock:12, mag:10, gap:.45, speed:32, reload:1.9, pellets:2, twin:true, spread:[.01,.02,.003], fov:22, body:'#7B4FD6', barrel:.3, wide:true},
+  {name:'Mega Dart',     unlock:15, mag:4,  gap:.9,  speed:22, reload:2.0, pellets:1, big:true, spread:[.008,.015,.002], fov:24, body:'#FFD23F', barrel:.22, wide:true},
+  {name:'Burst',         unlock:18, mag:18, gap:.55, speed:34, reload:1.9, pellets:1, burst:3, spread:[.012,.02,.004],  fov:20, body:'#00A8A8', barrel:.3},
+  {name:'Golden Blaster',unlock:21, mag:20, gap:.16, speed:42, reload:1.4, pellets:1, spread:[.006,.012,.001],  fov:16, body:'#D4A017', barrel:.34, drum:true}
+];
+WEAPONS.forEach(function(w,i){ w.key = String(i+1); });
+var LEVELS = [];
+(function(){
+  for(var n=1;n<=24;n++){
+    LEVELS.push({n:n,
+      bots: Math.min(7, 3 + Math.floor((n-1)/4)),
+      diff: n<=6 ? 'easy' : (n<=15 ? 'normal' : 'hard'),
+      mins: n<=8 ? 2 : 3,
+      goal: Math.min(11, 3 + Math.floor((n-1)/2.5))});
+  }
+})();
+var PKEY = 'pow-pow-progress';
+var prog = {done:0, pick:1};
+try{ var pv = JSON.parse(localStorage.getItem(PKEY)||'null'); if(pv && typeof pv.done==='number'){ prog.done = pv.done; prog.pick = pv.pick || Math.min(24, pv.done+1); } }catch(e){}
+function saveProg(){ try{ localStorage.setItem(PKEY, JSON.stringify(prog)); }catch(e){} }
+function unlockedCount(){ return WEAPONS.filter(function(w){ return prog.done >= w.unlock; }).length; }
+var cfg = {bots:5, diff:'easy', mins:3, level:null};
+function WP(e){ return WEAPONS[(e && e.isPlayer && e.weapon) || 0]; }
 var DIFF = {
   easy:  {reaction:.95, spread:.075, gap:.8,  turn:4,  speed:3.6, sight:26, lead:.5},
   normal:{reaction:.6,  spread:.048, gap:.6,  turn:6,  speed:4.2, sight:32, lead:.8},
@@ -480,13 +544,14 @@ function findPath(sx,sz,gx,gz){
 var geoCache = {};
 function boxG(w,h,d){ var k='b'+w+'_'+h+'_'+d; return geoCache[k] || (geoCache[k] = new T.BoxGeometry(w,h,d)); }
 function std(c,r,m){ return new T.MeshStandardMaterial({color:c, roughness:r==null?.7:r, metalness:m||0}); }
-function makeBlaster(scale, withScope){
-  var g = new T.Group(), s = scale||1;
-  var orange = std('#FF6A13',.45), blue = std('#1C78D4',.4), yellow = std('#FFD23F',.45), dark = std('#2a2f38',.6);
+function makeBlaster(scale, withScope, w){
+  var g = new T.Group(), s = scale||1; w = w || WEAPONS[0];
+  var orange = std(w.body,.45), blue = std('#1C78D4',.4), yellow = std('#FFD23F',.45), dark = std('#2a2f38',.6);
   function add(geo,mat,x,y,z,rx){ var m=new T.Mesh(geo,mat); m.position.set(x*s,y*s,z*s); if(rx) m.rotation.x=rx; m.scale.setScalar(s); m.castShadow=true; g.add(m); return m; }
   add(boxG(.11,.15,.48), orange, 0,0,0);
   add(boxG(.1,.05,.36), dark, 0,.1,-.02);
-  add(new T.CylinderGeometry(.032,.032,.26,14), blue, 0,.01,.36, Math.PI/2);
+  add(new T.CylinderGeometry(w.wide?.05:.032, w.wide?.05:.032, w.barrel,14), blue, 0,.01,.24+w.barrel/2, Math.PI/2);
+  if(w.drum) add(new T.CylinderGeometry(.09,.09,.09,18), yellow, 0,-.12,.1, 0);
   add(new T.CylinderGeometry(.075,.075,.12,18), yellow, 0,-.03,.06, 0).rotation.z = Math.PI/2;
   add(boxG(.07,.16,.08), dark, 0,-.14,-.12).rotation.x = .3;
   add(boxG(.08,.12,.22), orange, 0,-.02,-.33);
@@ -543,11 +608,16 @@ var vmScene = new T.Scene();
 vmScene.add(new T.HemisphereLight(0xffffff, 0x666666, .9));
 var vmSun = new T.DirectionalLight(0xffffff, 1.1); vmSun.position.set(1,2,1); vmScene.add(vmSun);
 var vmHolder = new T.Group(); vmScene.add(vmHolder);
-var vm = makeBlaster(.62, true);
-vm.rotation.y = Math.PI; // barrel points into the screen
-var vmHand = new T.Mesh(boxG(.06,.07,.1), std('#F1C7A1',.6)); vmHand.position.set(0,-.11,.05); vm.add(vmHand);
-var vmSleeve = new T.Mesh(boxG(.08,.08,.26), std(PLAYER_COLOR,.75)); vmSleeve.position.set(.01,-.15,.2); vm.add(vmSleeve);
-vm.position.set(.2,-.17,-.5); vmHolder.add(vm);
+var vms = WEAPONS.map(function(w){
+  var m = makeBlaster(.62, true, w);
+  m.rotation.y = Math.PI; // barrel points into the screen
+  var hand = new T.Mesh(boxG(.06,.07,.1), std('#F1C7A1',.6)); hand.position.set(0,-.11,.05); m.add(hand);
+  var sleeve = new T.Mesh(boxG(.08,.08,.26), std(PLAYER_COLOR,.75)); sleeve.position.set(.01,-.15,.2); m.add(sleeve);
+  m.position.set(.2,-.17,-.5); m.visible = false; vmHolder.add(m);
+  return m;
+});
+var vm = vms[0]; vm.visible = true;
+function showVm(i){ vm.visible = false; vm = vms[i]; vm.visible = true; }
 var VM_BASE = vm.position.clone();
 
 /* ---------------- sound ---------------- */
@@ -577,6 +647,9 @@ function sfx(kind, vol){
   vol = vol==null ? 1 : vol; if(vol < .03) return;
   try{
     if(kind==='shot'){ noise(.12,.32*vol,1300); osc('sine',150,55,.12,.35*vol); }
+    else if(kind==='shotBig'){ noise(.2,.4*vol,900); osc('sine',120,40,.2,.45*vol); }
+    else if(kind==='shotLong'){ noise(.08,.3*vol,2600); osc('sine',260,60,.22,.35*vol); osc('triangle',1200,400,.12,.06*vol); }
+    else if(kind==='shotRapid'){ noise(.06,.22*vol,1800); osc('sine',180,70,.07,.25*vol); }
     else if(kind==='hit'){ osc('sine',620,240,.18,.2*vol); osc('triangle',900,500,.1,.08*vol,.02); }
     else if(kind==='thud'){ osc('sine',220,120,.06,.08*vol); }
     else if(kind==='tagYou'){ osc('triangle',880,0,.12,.14); osc('triangle',1320,0,.2,.14,.1); }
@@ -584,6 +657,7 @@ function sfx(kind, vol){
     else if(kind==='reload'){ noise(.05,.15,4000); setTimeout(function(){ if(ac) noise(.06,.18,3000); }, 650); }
     else if(kind==='empty'){ noise(.03,.15,5000); }
     else if(kind==='back'){ osc('triangle',523,0,.12,.1); osc('triangle',784,0,.18,.1,.1); }
+    else if(kind==='swap'){ noise(.04,.2,4500); osc('triangle',300,700,.25,.08,.05); noise(.05,.2,3000); }
     else if(kind==='horn'){ osc('sawtooth',220,0,.9,.08); osc('sawtooth',277,0,.9,.06); }
   }catch(e){}
 }
@@ -596,7 +670,7 @@ var SPAWNS = [[19,19],[-19,19],[19,-19],[-19,-19],[19,8],[-19,-8],[8,-19],[-8,19
 function makeEntity(name, color, isPlayer, idx){
   var e = {name:name, color:color, isPlayer:isPlayer, idx:idx, pos:new T.Vector3(), vel:new T.Vector3(), vy:0, onGround:true,
            yaw:0, pitch:0, state:'in', mag:MAG, reloading:false, reloadEnd:0, nextFire:0, protectUntil:0,
-           tagEnd:0, outUntil:0, taggedBy:'', score:0, outs:0, walk:0};
+           tagEnd:0, outUntil:0, taggedBy:'', score:0, outs:0, walk:0, weapon:0, mags:null, swapEnd:0, swapReady:0, burstLeft:0, burstAt:0};
   if(!isPlayer){
     var info = BOTS[idx];
     e.parts = makeChar(info[1], info[2], SKINS[idx % SKINS.length]);
@@ -614,9 +688,10 @@ function clearMatch(){
 function startMatch(demo){
   clearMatch();
   now = 0; game.demo = demo; game.running = true; game.paused = false; game.ended = false;
-  game.endAt = demo ? Infinity : settings.mins*60;
+  game.endAt = demo ? Infinity : cfg.mins*60;
   if(!demo){ player = makeEntity('You', PLAYER_COLOR, true, 0); ents.push(player); }
-  var n = demo ? 5 : settings.bots;
+  showVm(0);
+  var n = demo ? 5 : cfg.bots;
   for(var i=0;i<n;i++) ents.push(makeEntity(BOTS[i][0], BOTS[i][1], false, i));
   var used = [];
   ents.forEach(function(e){ respawn(e, true); });
@@ -642,6 +717,7 @@ function respawn(e, first){
   var s = spawnPoint(e);
   e.state = 'in'; e.pos.set(s[0], 0, s[1]); e.vel.set(0,0,0); e.vy = 0;
   e.mag = MAG; e.reloading = false; e.nextFire = now + .6; e.protectUntil = now + (first ? 3 : 2.5);
+  if(e.isPlayer){ e.mags = WEAPONS.map(function(w){ return w.mag; }); e.mag = e.mags[e.weapon]; e.swapEnd = 0; e.swapReady = 0; }
   if(e.isPlayer){ e.yaw = Math.atan2(s[0], s[1]); e.pitch = 0; $('#outbox').classList.add('hidden'); if(!first) sfx('back'); }
   else {
     e.yaw = Math.atan2(-s[0], -s[1]);
@@ -664,7 +740,7 @@ function toBench(e){
 function tag(victim, shooter){
   if(victim.state!=='in' || now < victim.protectUntil) return false;
   victim.state = 'tagged'; victim.tagEnd = now + TAG_ANIM; victim.outUntil = now + TAG_ANIM + OUT_TIME;
-  victim.reloading = false; victim.taggedBy = shooter.name; victim.outs++;
+  victim.reloading = false; victim.burstLeft = 0; victim.taggedBy = shooter.name; victim.outs++;
   shooter.score++;
   addFeed(shooter, victim);
   if(victim.isPlayer){
@@ -674,13 +750,15 @@ function tag(victim, shooter){
     victim.parts.armR.rotation.x = -2.9; victim.parts.armL.rotation.x = -1.0;
     victim.parts.legL.rotation.x = victim.parts.legR.rotation.x = 0;
   }
-  if(shooter.isPlayer){ sfx('tagYou'); hitmark(); toast('You tagged ' + victim.name + '!'); }
+  if(shooter.isPlayer){ sfx('tagYou'); hitmark(); toast('You tagged ' + victim.name + '!');
+    if(cfg.level && shooter.score >= cfg.level.goal && game.endAt > now + 1.5){ game.endAt = now + 1.5; toast('Level complete!'); } }
   else if(player) sfx('hit', clamp(1 - victim.pos.distanceTo(player.pos)/45, 0, 1));
   return true;
 }
 function startReload(e){
-  if(e.reloading || e.mag===MAG) return;
-  e.reloading = true; e.reloadEnd = now + (e.isPlayer ? 1.5 : 1.9);
+  if(e.reloading || e.mag===WP(e).mag) return;
+  if(e.isPlayer && now < e.swapEnd) return;
+  e.reloading = true; e.reloadEnd = now + (e.isPlayer ? WP(e).reload : 1.9);
   if(e.isPlayer) sfx('reload');
 }
 
@@ -689,12 +767,13 @@ var dartGeo = new T.CylinderGeometry(.024,.024,.2,10); dartGeo.rotateX(Math.PI/2
 var tipGeo = new T.CylinderGeometry(.026,.026,.045,10); tipGeo.rotateX(Math.PI/2);
 var dartMats = {}, tipMat = std('#1C78D4',.5);
 function dartMat(c){ return dartMats[c] || (dartMats[c] = std(c,.8)); }
-function spawnDart(owner, origin, dir){
+function spawnDart(owner, origin, dir, speed, big){
   var g = new T.Group();
   var body = new T.Mesh(dartGeo, dartMat(owner.color)); body.castShadow = true; g.add(body);
   var tip = new T.Mesh(tipGeo, tipMat); tip.position.z = .12; g.add(tip);
+  if(big) g.scale.setScalar(2.6);
   g.position.copy(origin); scene.add(g);
-  darts.push({mesh:g, pos:origin.clone(), vel:dir.clone().multiplyScalar(DART_SPEED), owner:owner, mode:'fly', restAt:0, born:now});
+  darts.push({r:big ? .3 : 0, mesh:g, pos:origin.clone(), vel:dir.clone().multiplyScalar(speed || DART_SPEED), owner:owner, mode:'fly', restAt:0, born:now});
   if(darts.length > 90){ var old = darts.shift(); scene.remove(old.mesh); }
 }
 function segSphere(a,b,cx,cy,cz,r){
@@ -724,9 +803,10 @@ function updateDarts(dt){
       var bestT = 2, hitE = null, hitBox = false;
       for(var k=0;k<ents.length;k++){
         var e = ents[k]; if(e===d.owner || e.state!=='in') continue;
-        var t1 = segSphere(tmpA,tmpB,e.pos.x,e.pos.y+1.15,e.pos.z,.42);
-        var t2 = segSphere(tmpA,tmpB,e.pos.x,e.pos.y+1.7,e.pos.z,.24);
-        var t3 = segSphere(tmpA,tmpB,e.pos.x,e.pos.y+.5,e.pos.z,.3);
+        var rr = d.r || 0;
+        var t1 = segSphere(tmpA,tmpB,e.pos.x,e.pos.y+1.15,e.pos.z,.42+rr);
+        var t2 = segSphere(tmpA,tmpB,e.pos.x,e.pos.y+1.7,e.pos.z,.24+rr);
+        var t3 = segSphere(tmpA,tmpB,e.pos.x,e.pos.y+.5,e.pos.z,.3+rr);
         [t1,t2,t3].forEach(function(t){ if(t>=0 && t<bestT){ bestT=t; hitE=e; } });
       }
       for(var b=0;b<dartBoxes.length;b++){ var tb = segBox(tmpA,tmpB,dartBoxes[b]); if(tb>=0 && tb<bestT){ bestT=tb; hitE=null; hitBox=true; } }
@@ -795,10 +875,13 @@ document.addEventListener('keydown', function(e){
   if(!game.running || game.demo) return;
   if(e.code==='Space'){ wantJump = true; e.preventDefault(); }
   if(e.code==='KeyR' && player) startReload(player);
-  if(e.code==='KeyE' || e.code==='KeyQ'){ scopeToggle = !scopeToggle; }
+  if(e.code==='KeyE'){ scopeToggle = !scopeToggle; }
+  if(e.code==='KeyQ') switchBlaster();
+  var dn = ['Digit1','Digit2','Digit3','Digit4','Digit5','Digit6','Digit7','Digit8'].indexOf(e.code); if(dn>=0) switchBlaster(dn);
   if((e.code==='Escape' || e.code==='KeyP') && (fallbackLook || isTouch || e.code==='KeyP')){ if(game.paused) resume(); else pause(); }
 });
 document.addEventListener('keyup', function(e){ keys[e.code] = false; });
+document.addEventListener('wheel', function(e){ if(game.running && !game.demo && (locked || fallbackLook) && Math.abs(e.deltaY) > 20) switchBlaster(((player ? player.weapon : 0) + (e.deltaY>0 ? 1 : unlockedCount()-1)) % unlockedCount()); }, {passive:true});
 renderer.domElement.addEventListener('mousedown', function(e){
   if(!game.running || game.demo || game.paused || game.ended) return;
   audioInit();
@@ -851,6 +934,7 @@ window.addEventListener('blur', function(){ keys = {}; mouseDown = false; if(gam
   $('#bJump').addEventListener('pointerdown', function(e){ e.preventDefault(); wantJump = true; });
   $('#bReload').addEventListener('pointerdown', function(e){ e.preventDefault(); if(player) startReload(player); });
   $('#bPause').addEventListener('pointerdown', function(e){ e.preventDefault(); pause(); });
+  $('#bSwap').addEventListener('pointerdown', function(e){ e.preventDefault(); audioInit(); switchBlaster(); });
 })();
 function setScopeBtn(){ $('#bScope').setAttribute('aria-pressed', String(scopeToggle)); }
 
@@ -859,24 +943,50 @@ var bobT = 0, recoil = 0;
 var aimDir = new T.Vector3(), camUp = new T.Vector3(), origin = new T.Vector3();
 function tryFire(e){
   if(e.state!=='in' || e.reloading || now < e.nextFire || game.paused || game.ended) return false;
+  if(now < e.swapEnd) return false;              // switching blasters: no shooting
   if(e.mag <= 0){ startReload(e); if(e.isPlayer) sfx('empty'); return false; }
-  e.mag--; e.nextFire = now + .3;
-  camera.getWorldDirection(aimDir);
-  var moving = Math.hypot(e.vel.x, e.vel.z) > 1;
-  var spread = scoped ? .002 : (moving ? .022 : .012);
-  aimDir.x += gauss()*spread; aimDir.y += gauss()*spread; aimDir.z += gauss()*spread; aimDir.normalize();
-  camUp.set(0,1,0).applyQuaternion(camera.quaternion);
-  origin.copy(camera.position).addScaledVector(aimDir, .45);
-  if(!scoped) origin.addScaledVector(camUp, -.08);
-  spawnDart(e, origin, aimDir);
-  sfx('shot'); recoil = 1;
+  var w = WP(e);
+  e.mag--; e.nextFire = now + w.gap;
+  shootOnce(e, w);
+  if(w.burst){ e.burstLeft = Math.min(w.burst-1, e.mag); e.burstAt = now + .08; }
   e.protectUntil = Math.min(e.protectUntil, now);
-  if(e.mag===0) startReload(e);
+  if(e.mag===0 && !e.burstLeft) startReload(e);
   return true;
+}
+var sideV = new T.Vector3();
+function shootOnce(e, w){
+  var moving = Math.hypot(e.vel.x, e.vel.z) > 1;
+  var spread = scoped ? w.spread[2] : (moving ? w.spread[1] : w.spread[0]);
+  camUp.set(0,1,0).applyQuaternion(camera.quaternion);
+  sideV.set(1,0,0).applyQuaternion(camera.quaternion);
+  for(var k=0;k<w.pellets;k++){
+    camera.getWorldDirection(aimDir);
+    aimDir.x += gauss()*spread; aimDir.y += gauss()*spread; aimDir.z += gauss()*spread; aimDir.normalize();
+    origin.copy(camera.position).addScaledVector(aimDir, .45);
+    if(!scoped) origin.addScaledVector(camUp, -.08);
+    if(w.twin) origin.addScaledVector(sideV, k ? .09 : -.09);
+    spawnDart(e, origin, aimDir, w.speed, w.big);
+  }
+  sfx(w.pellets>1 ? 'shotBig' : (w.speed>40 ? 'shotLong' : (w.gap<.2 ? 'shotRapid' : 'shot'))); recoil = w.pellets>1 || w.speed>40 ? 1.6 : (w.gap<.2 ? .5 : 1);
+}
+function switchBlaster(i){
+  var p = player;
+  if(!p || p.state!=='in' || game.paused || game.ended || game.demo) return;
+  var u = unlockedCount();
+  if(i==null) i = (p.weapon + 1) % u;
+  if(i>=u){ toast('Locked · beat level ' + WEAPONS[i].unlock); return; }
+  if(i===p.weapon) return;
+  if(now < p.swapReady){ toast('Wait ' + Math.ceil(p.swapReady - now) + '…'); return; }
+  p.mags[p.weapon] = p.mag;
+  p.weapon = i; p.mag = p.mags[i]; p.reloading = false;
+  p.swapEnd = now + SWAP_TIME; p.swapReady = now + SWAP_WAIT;
+  p.protectUntil = Math.max(p.protectUntil, p.swapEnd);  // nobody can tag you while you switch
+  showVm(i); buildAmmoIcons(); scoped = false;
+  sfx('swap'); toast(WEAPONS[i].name);
 }
 function updatePlayer(dt){
   var p = player;
-  if(p.reloading && now >= p.reloadEnd){ p.reloading = false; p.mag = MAG; }
+  if(p.reloading && now >= p.reloadEnd){ p.reloading = false; p.mag = WP(p).mag; }
   if(p.state!=='in'){ wantJump = false; return; }
   var ix = 0, iz = 0;
   if(keys.KeyW || keys.ArrowUp) iz += 1; if(keys.KeyS || keys.ArrowDown) iz -= 1;
@@ -896,6 +1006,11 @@ function updatePlayer(dt){
   resolve(p);
   var sp = Math.hypot(p.vel.x, p.vel.z);
   if(p.onGround) bobT += sp*dt*1.9;
+  if(p.burstLeft>0 && now >= p.burstAt){
+    if(now < p.swapEnd || p.mag<=0){ p.burstLeft = 0; }
+    else { p.mag--; p.burstLeft--; p.burstAt = now + .08; shootOnce(p, WP(p)); }
+    if(p.mag===0 && !p.burstLeft) startReload(p);
+  }
   if(mouseDown || touchFire) tryFire(p);
 }
 
@@ -912,7 +1027,7 @@ function pickGoal(b){
   ai.pathUntil = now + (ai.path.length ? rnd(6,10) : .5);
 }
 function botFire(b, t, d){
-  var D = DIFF[settings.diff];
+  var D = DIFF[cfg.diff];
   if(now < b.nextFire || b.reloading) return;
   if(b.mag <= 0){ startReload(b); return; }
   var ox = b.pos.x + Math.sin(b.yaw)*.65, oy = b.pos.y + 1.32, oz = b.pos.z + Math.cos(b.yaw)*.65;
@@ -927,7 +1042,7 @@ function botFire(b, t, d){
   if(b.mag===0) startReload(b);
 }
 function updateBot(b, dt){
-  var ai = b.ai, D = DIFF[game.demo ? 'normal' : settings.diff], p = b.parts;
+  var ai = b.ai, D = DIFF[game.demo ? 'normal' : cfg.diff], p = b.parts;
   if(b.reloading && now >= b.reloadEnd){ b.reloading = false; b.mag = MAG; }
   if(b.state!=='in'){
     if(b.state==='out'){ p.root.visible = true; }
@@ -1008,15 +1123,22 @@ function updateStates(){
 
 /* ---------------- HUD ---------------- */
 var hudTick = 0, toastT = null, hitT = null;
-function buildAmmoIcons(){ var h = ''; for(var i=0;i<MAG;i++) h += '<i></i>'; $('#ammoD').innerHTML = h; }
+function buildAmmoIcons(){
+  var m = WP(player).mag, h = ''; for(var i=0;i<m;i++) h += '<i></i>';
+  var d = $('#ammoD'); d.innerHTML = h; d.classList.toggle('many', m > 12);
+  $('#ammoW').textContent = WP(player).name;
+  var u = unlockedCount();
+  $('#ammoS').innerHTML = WEAPONS.slice(0,u).map(function(w,i){ return '<b class="'+(i===((player&&player.weapon)||0)?'on':'')+'">'+w.key+'</b>'; }).join('');
+}
 function fmt(s){ s = Math.max(0, Math.ceil(s)); return Math.floor(s/60) + ':' + ('0' + (s%60)).slice(-2); }
 function updateHud(){
   if(!player) return;
   $('#timer').textContent = fmt(game.endAt - now);
-  $('#ammoN').innerHTML = player.mag + '<small> / ' + MAG + '</small>';
+  if(cfg.level) $('#goal').textContent = 'Level ' + cfg.level.n + ' · Tags ' + Math.min(player.score, cfg.level.goal) + ' / ' + cfg.level.goal;
+  $('#ammoN').innerHTML = player.mag + '<small> / ' + WP(player).mag + '</small>';
   var icons = $('#ammoD').children;
   for(var i=0;i<icons.length;i++) icons[i].className = i < player.mag ? '' : 'gone';
-  $('#ammoR').textContent = player.reloading ? 'Reloading…' : (player.mag===0 ? 'Press R to reload' : '');
+  $('#ammoR').textContent = now < player.swapEnd ? 'Switching…' : (player.reloading ? 'Reloading…' : (player.mag===0 ? (isTouch ? 'Tap Reload' : 'Press R to reload') : ''));
   var sorted = ents.slice().sort(function(a,b){ return b.score - a.score || a.outs - b.outs; });
   $('#board').innerHTML = sorted.map(function(e){
     var cls = (e.isPlayer ? 'me' : '') + (e.state!=='in' ? ' out' : '');
@@ -1026,6 +1148,7 @@ function updateHud(){
   $('#outbox').classList.toggle('hidden', !out);
   if(out) $('#outCnt').textContent = Math.max(1, Math.ceil(player.outUntil - now));
   $('#shield').classList.toggle('hidden', !(player.state==='in' && now < player.protectUntil));
+  $('#shield').textContent = now < player.swapEnd ? 'Switching · safe' : 'Shield on';
   $('#cross').style.opacity = (player.state==='in' && !scoped) ? 1 : 0;
 }
 function addFeed(sh, vi){
@@ -1058,8 +1181,26 @@ function endRound(){
   sfx('horn');
   var sorted = ents.slice().sort(function(a,b){ return b.score - a.score || a.outs - b.outs; });
   var place = sorted.indexOf(player) + 1;
+  var unl = '', lvl = cfg.level, won = lvl && player.score >= lvl.goal;
+  $('#endUnlock').textContent = '';
+  $('#nextBtn').hidden = true;
+  if(lvl){
+    if(won){
+      var before = unlockedCount();
+      if(lvl.n > prog.done) prog.done = lvl.n;
+      prog.pick = Math.min(LEVELS.length, lvl.n + 1); saveProg();
+      if(unlockedCount() > before) unl = 'New blaster unlocked: ' + WEAPONS[unlockedCount()-1].name + '!';
+      $('#endUnlock').textContent = unl;
+      $('#nextBtn').hidden = lvl.n >= LEVELS.length;
+      if(unl) sfx('back');
+    }
+    $('#endTitle').textContent = won ? 'Level ' + lvl.n + ' complete!' : 'So close!';
+    $('#endLine').textContent = won ? ('You tagged ' + player.score + ' players. ' + (lvl.n >= LEVELS.length ? 'You beat every level. Legend!' : 'On to level ' + (lvl.n+1) + '.'))
+      : ('You needed ' + lvl.goal + ' tags and got ' + player.score + '. Try again!');
+  } else {
   $('#endTitle').textContent = place===1 ? 'You win!' : 'Round over';
   $('#endLine').textContent = 'You tagged ' + player.score + (player.score===1 ? ' player' : ' players') + ' and sat on the bench ' + player.outs + (player.outs===1 ? ' time.' : ' times.') + (place===1 ? ' Champion!' : ' You finished #' + place + '.');
+  }
   $('#endList').innerHTML = sorted.map(function(e,i){
     return '<li class="'+(e.isPlayer?'me':'')+'"><span class="pl">'+(i+1)+'</span><i class="dot" style="background:'+e.color+'"></i>'+e.name+'<span class="sc">'+e.score+' tags</span></li>';
   }).join('');
@@ -1069,17 +1210,44 @@ function endRound(){
 function toMenu(){
   $('#end').classList.add('hidden'); $('#pause').classList.add('hidden');
   $('#menu').classList.remove('hidden');
+  renderLevels();
   startMatch(true);
 }
-function play(){
+function renderLevels(){
+  var h = '';
+  LEVELS.forEach(function(L){
+    var open = L.n <= prog.done + 1;
+    h += '<button data-lv="'+L.n+'" class="'+(L.n<=prog.done?'done':'')+'" aria-pressed="'+(prog.pick===L.n)+'"'+(open?'':' disabled')+' aria-label="Level '+L.n+'">'+(open?L.n:'🔒')+'</button>';
+  });
+  $('#lvls').innerHTML = h;
+  var L = LEVELS[prog.pick-1];
+  $('#lvlGoal').textContent = 'Level ' + L.n + ': tag ' + L.goal + ' players in ' + L.mins + ' minutes · ' + (L.bots+1) + ' players · ' + L.diff + ' computer';
+  $('#levelBtn').textContent = 'PLAY LEVEL ' + L.n;
+  var u = unlockedCount();
+  $('#shelf').innerHTML = WEAPONS.map(function(w,i){ return i<u ? '<span>'+w.key+' · '+w.name+'</span>' : '<span class="lock">🔒 '+w.name+' · beat level '+w.unlock+'</span>'; }).join('');
+  var on = $('#lvls [aria-pressed="true"]'); if(on && on.scrollIntoView){ try{ on.scrollIntoView({block:'nearest', inline:'center'}); }catch(e){} }
+}
+$('#lvls').addEventListener('click', function(e){
+  var b = e.target.closest('[data-lv]'); if(!b || b.disabled) return;
+  prog.pick = Number(b.getAttribute('data-lv')); saveProg(); renderLevels();
+});
+function playLevel(n){
+  var L = LEVELS[n-1]; cfg = {bots:L.bots, diff:L.diff, mins:L.mins, level:L};
+  prog.pick = n; saveProg(); go();
+}
+function play(){ cfg = {bots:settings.bots, diff:settings.diff, mins:settings.mins, level:null}; go(); }
+function go(){
   audioInit();
   $('#menu').classList.add('hidden'); $('#end').classList.add('hidden'); $('#pause').classList.add('hidden');
   startMatch(false);
+  $('#goal').classList.toggle('hidden', !cfg.level);
   lockPointer();
-  toast('Tag them all!');
+  toast(cfg.level ? 'Level ' + cfg.level.n + ': tag ' + cfg.level.goal + '!' : 'Tag them all!');
 }
 $('#playBtn').addEventListener('click', play);
-$('#againBtn').addEventListener('click', play);
+$('#againBtn').addEventListener('click', function(){ if(cfg.level) playLevel(cfg.level.n); else play(); });
+$('#levelBtn').addEventListener('click', function(){ playLevel(prog.pick); });
+$('#nextBtn').addEventListener('click', function(){ if(cfg.level) playLevel(Math.min(LEVELS.length, cfg.level.n+1)); });
 $('#menuBtn').addEventListener('click', toMenu);
 $('#resumeBtn').addEventListener('click', resume);
 $('#quitBtn').addEventListener('click', toMenu);
@@ -1093,7 +1261,7 @@ Array.prototype.forEach.call(document.querySelectorAll('.seg'), function(seg){
   });
   paint();
 });
-if(isTouch){ $('#keysHelp').classList.add('hidden'); $('#touchHelp').classList.remove('hidden'); }
+if(isTouch){ $('#keysHelp').classList.add('hidden'); $('#touchHelp').classList.remove('hidden'); $('#tips').classList.add('hidden'); }
 else $('#touchHelp').classList.add('hidden');
 
 /* ---------------- main loop ---------------- */
@@ -1124,12 +1292,13 @@ function placeCamera(dt){
     camera.position.set(p.pos.x, p.pos.y + 1.6 + bob, p.pos.z);
   }
   camera.rotation.set(p.pitch, p.yaw, 0, 'YXZ');
-  var targetFov = scoped ? 20 : 75;
+  var targetFov = scoped ? WP(p).fov : 75;
   camera.fov += (targetFov - camera.fov)*Math.min(1, dt*14);
   camera.updateProjectionMatrix();
   $('#scope').classList.toggle('on', scoped && camera.fov < 45);
   recoil = Math.max(0, recoil - dt*8);
-  vm.position.set(VM_BASE.x + Math.sin(bobT)*.012, VM_BASE.y + Math.abs(Math.cos(bobT))*.01 - (p.reloading ? .12 : 0), VM_BASE.z + recoil*.07);
+  var sw = now < p.swapEnd ? Math.sin((p.swapEnd - now)/SWAP_TIME*Math.PI)*.25 : 0;
+  vm.position.set(VM_BASE.x + Math.sin(bobT)*.012, VM_BASE.y + Math.abs(Math.cos(bobT))*.01 - (p.reloading ? .12 : 0) - sw, VM_BASE.z + recoil*.07);
   vm.rotation.x = recoil*.12 + (p.reloading ? -.5 : 0);
 }
 function frame(){
@@ -1151,8 +1320,9 @@ window.addEventListener('resize', function(){
   camera.aspect = window.innerWidth/window.innerHeight; camera.updateProjectionMatrix();
   renderer.setSize(window.innerWidth, window.innerHeight);
 });
-window.__ff = {game:game, get ents(){ return ents; }, get darts(){ return darts; }, get now(){ return now; }, get player(){ return player; }, tag:tag, settings:settings, keys:keys, step:function(n){ for(var i=0;i<n;i++){ if(game.ended) break; now+=1/30; update(1/30); } }};
+window.__ff = {fire:function(){ return tryFire(player); }, prog:prog, playLevel:function(n){ playLevel(n); }, get cfg(){ return cfg; }, switchBlaster:function(i){ switchBlaster(i); }, game:game, get ents(){ return ents; }, get darts(){ return darts; }, get now(){ return now; }, get player(){ return player; }, tag:tag, settings:settings, keys:keys, step:function(n){ for(var i=0;i<n;i++){ if(game.ended) break; now+=1/30; update(1/30); } }};
 
+renderLevels();
 startMatch(true);
 $('#loading').classList.add('hidden');
 frame();
